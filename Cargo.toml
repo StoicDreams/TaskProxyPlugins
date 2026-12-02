@@ -4,7 +4,7 @@ members = ["sdk", "test-plugin", "plugins/jira"]
 
 [workspace.package]
 edition = "2024"
-license = "MIT"
+license = "MIT OR Apache-2.0"
 authors = ["Erik Gassler <erik@gassler.us>"]
 
 [workspace.dependencies]
