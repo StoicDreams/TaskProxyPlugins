@@ -11,6 +11,9 @@ and TAURI_SIGNING_PRIVATE_KEY_PASSWORD. -Catalog then writes dist/catalog.json f
 spec versions it supports, and, from the catalog already published, the older versions that support a spec line the
 new one dropped, so a Task Proxy that is not updated still finds the newest version it can run (spec/README.md).
 
+Language packs in languages/<id>/pack.json are checked and copied to dist/languages/<id>/pack.json, signed with -Sign,
+and listed in dist/languages/catalog.json with -Catalog (languages/README.md).
+
 -UpdateAppFixtures copies the test plugin into the TaskProxyApp checkout beside this repo, for its Rust tests, signed
 with a new key made only for the tests, whose private half is deleted.
 #>
@@ -23,6 +26,19 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $catalogRoot = 'https://cdn.myfi.ws/apps/task-proxy/plugins'
+$languageRoot = 'https://cdn.myfi.ws/apps/task-proxy/languages'
+
+# Checks a language pack as Task Proxy does before it saves one, so a pack it would refuse is never published.
+function Assert-LanguagePack($Pack, [string]$Folder) {
+    if ($Pack.id -ne $Folder -or $Pack.id -notmatch '^[a-z0-9][a-z0-9-]*$') { throw "languages/$Folder/pack.json must have the id `"$Folder`"." }
+    if ($Pack.version -notmatch '^\d+\.\d+\.\d+$') { throw "languages/$Folder/pack.json needs a version such as 2.1.0." }
+    if (-not @($Pack.languages).Count) { throw "languages/$Folder/pack.json names no languages." }
+    foreach ($language in $Pack.languages) {
+        if (-not $language.id) { throw "languages/$Folder/pack.json has a language with no id." }
+        foreach ($ext in @($language.extensions)) { if ($ext -notlike '.*') { throw "languages/$Folder/pack.json: $ext needs its dot." } }
+    }
+    if (-not $Pack.server.command -or $Pack.server.command -match '[|&;<>`$"''\r\n]') { throw "languages/$Folder/pack.json needs a server command that is a program, not a shell line." }
+}
 
 function Invoke-Native([string]$What, [scriptblock]$Command) {
     & $Command
@@ -120,6 +136,31 @@ try {
     if ($Catalog) {
         ConvertTo-Json -InputObject @($entries) -Depth 10 | Set-Content (Join-Path $dist 'catalog.json')
         Write-Host "Wrote $(Join-Path $dist 'catalog.json')" -ForegroundColor Green
+    }
+    $languageDist = Join-Path $dist 'languages'
+    $languageEntries = @()
+    foreach ($folder in Get-ChildItem (Join-Path $root 'languages') -Directory -ErrorAction SilentlyContinue) {
+        $source = Join-Path $folder.FullName 'pack.json'
+        $pack = Get-Content $source -Raw | ConvertFrom-Json
+        Assert-LanguagePack $pack $folder.Name
+        $out = Join-Path $languageDist $pack.id
+        New-Item -ItemType Directory -Force -Path $out | Out-Null
+        Copy-Item $source (Join-Path $out 'pack.json')
+        Write-Host "Checked the $($pack.name) language pack $($pack.version)" -ForegroundColor Green
+        if ($Sign) { Invoke-Signer (Join-Path $out 'pack.json') }
+        if ($Catalog) {
+            $languageEntries += [ordered]@{
+                id = $pack.id; name = $pack.name; version = $pack.version; description = $pack.description
+                extensions = @($pack.languages | ForEach-Object { @($_.extensions) + @($_.fileNames | Where-Object { $_ }) })
+                pack = "$languageRoot/$($pack.id)/$($pack.version)/pack.json"
+                packSignature = (Get-Content (Join-Path $out 'pack.json.sig') -Raw).Trim()
+            }
+        }
+    }
+    if ($Catalog) {
+        New-Item -ItemType Directory -Force -Path $languageDist | Out-Null
+        ConvertTo-Json -InputObject @($languageEntries) -Depth 10 | Set-Content (Join-Path $languageDist 'catalog.json')
+        Write-Host "Wrote $(Join-Path $languageDist 'catalog.json')" -ForegroundColor Green
     }
     if ($UpdateAppFixtures) {
         $app = Join-Path (Split-Path $root -Parent) 'TaskProxyApp/src-tauri/tests/fixtures/plugins'

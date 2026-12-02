@@ -10,13 +10,13 @@ needs a new version, or installed copies would never update.
 
 Steps:
 1. Format the Rust code with cargo fmt.
-2. Increment the version of each plugin that changed since the last commit, in its Cargo.toml and plugin.json, unless
+2. Increment the version of each plugin and language pack that changed since the last commit, in its Cargo.toml and plugin.json, unless
    it already has a new version. A change to the SDK changes every plugin. Running this again before committing does
    not increment it twice.
 3. Check that every plugin's Cargo.toml and plugin.json versions match.
 4. Lint with clippy, failing on any warning, as CI does.
 5. Run every test.
-6. Build every plugin to WebAssembly, into dist/<id>.
+6. Build every plugin to WebAssembly, into dist/<id>, and check every language pack, into dist/languages/<id>.
 7. Write the Jira demo screens to plugins/jira/demo, which TaskProxyApp's website capture reads from this checkout.
 
 Nothing here writes into TaskProxyApp, so publishing plugins never needs an app commit or release. Its tests keep the
@@ -46,9 +46,25 @@ function Invoke-Check([string]$Name, [scriptblock]$Command) {
     if ($LASTEXITCODE) { throw "$Name failed with exit code $LASTEXITCODE." }
 }
 
+# Runs git where failing is an answer, such as a file not in the last commit, rather than an error. PowerShell 7 stops
+# on a native command's failure when $PSNativeCommandUseErrorActionPreference is on, so it is off in here.
+function Invoke-GitQuietly {
+    $PSNativeCommandUseErrorActionPreference = $false
+    $output = git @args 2>$null
+    $ok = $LASTEXITCODE -eq 0
+    $global:LASTEXITCODE = 0
+    [pscustomobject]@{ Ok = $ok; Output = $output }
+}
+
 function Test-Committed {
-    git rev-parse --verify --quiet HEAD *> $null
-    return $LASTEXITCODE -eq 0
+    return (Invoke-GitQuietly rev-parse --verify --quiet HEAD).Ok
+}
+
+# The version in a manifest as the last commit has it, or null when the commit doesn't have the file.
+function Get-CommittedVersion([string]$Path) {
+    $old = Invoke-GitQuietly show "HEAD:$Path"
+    if (-not $old.Ok) { return $null }
+    return Get-ManifestVersion ($old.Output -join "`n")
 }
 
 # Whether anything under these paths differs from the last commit, including new files.
@@ -101,10 +117,7 @@ function Update-PluginVersions {
         $manifest = Get-Content $manifestPath -Raw
         $current = Get-ManifestVersion $manifest
         $previous = $null
-        if ($committed) {
-            $old = git show "HEAD:$relative/plugin.json" 2>$null
-            if ($LASTEXITCODE -eq 0) { $previous = Get-ManifestVersion ($old -join "`n") }
-        }
+        if ($committed) { $previous = Get-CommittedVersion "$relative/plugin.json" }
         if (-not $previous) {
             Write-Host "  $($folder.Name): new, keeping $current"
             continue
@@ -117,6 +130,31 @@ function Update-PluginVersions {
         $cargoVersion = Get-CargoVersion $cargo
         Set-Text $manifestPath ([regex]::new('"version"(\s*):(\s*)"[^"]+"').Replace($manifest, "`"version`"`$1:`$2`"$next`"", 1))
         Set-Text $cargoPath ([regex]::new('(?m)^version(\s*)=(\s*)"' + [regex]::Escape($cargoVersion) + '"').Replace($cargo, "version`$1=`$2`"$next`"", 1))
+        Write-Host "  $($folder.Name): $current -> $next" -ForegroundColor Green
+    }
+}
+
+# A changed language pack needs a new version too, or installed copies would never update.
+function Update-LanguageVersions {
+    Write-Host "== Increment the $Version version of changed language packs" -ForegroundColor Cyan
+    $committed = Test-Committed
+    foreach ($folder in Get-ChildItem (Join-Path $root 'languages') -Directory -ErrorAction SilentlyContinue) {
+        $relative = "languages/$($folder.Name)"
+        if (-not (Test-Changed @($relative))) {
+            Write-Host "  $($folder.Name): unchanged"
+            continue
+        }
+        $path = Join-Path $folder.FullName 'pack.json'
+        $text = Get-Content $path -Raw
+        $current = Get-ManifestVersion $text
+        $previous = $null
+        if ($committed) { $previous = Get-CommittedVersion "$relative/pack.json" }
+        if (-not $previous -or $current -ne $previous) {
+            Write-Host "  $($folder.Name): keeping $current"
+            continue
+        }
+        $next = Step-Version $current $Version
+        Set-Text $path ([regex]::new('"version"(\s*):(\s*)"[^"]+"').Replace($text, "`"version`"`$1:`$2`"$next`"", 1))
         Write-Host "  $($folder.Name): $current -> $next" -ForegroundColor Green
     }
 }
@@ -135,7 +173,10 @@ function Assert-VersionsMatch {
 Push-Location $root
 try {
     Invoke-Check 'Format the Rust code' { cargo fmt --all }
-    if (-not $SkipVersionBump) { Update-PluginVersions }
+    if (-not $SkipVersionBump) {
+        Update-PluginVersions
+        Update-LanguageVersions
+    }
     Assert-VersionsMatch
     Invoke-Check 'Lint' { cargo clippy --workspace --all-targets -- -D warnings }
     Invoke-Check 'Run the tests' { cargo test --workspace }

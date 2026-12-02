@@ -1,0 +1,19 @@
+{
+    "id": "rust",
+    "name": "Rust",
+    "version": "2.1.0",
+    "description": "rust-analyzer, the Rust language server, for Rust files.",
+    "homepage": "https://rust-analyzer.github.io/",
+    "languages": [{ "id": "rust", "extensions": [".rs"] }],
+    "server": { "command": "rust-analyzer", "paths": ["~/.cargo/bin/rust-analyzer"] },
+    "install": {
+        "windows": [{ "title": "Add rust-analyzer to the Rust toolchain", "command": "rustup component add rust-analyzer" }],
+        "macos": [{ "title": "Add rust-analyzer to the Rust toolchain", "command": "rustup component add rust-analyzer" }],
+        "linux": [{ "title": "Add rust-analyzer to the Rust toolchain", "command": "rustup component add rust-analyzer" }]
+    },
+    "update": {
+        "windows": [{ "title": "Update the Rust toolchain", "command": "rustup update" }],
+        "macos": [{ "title": "Update the Rust toolchain", "command": "rustup update" }],
+        "linux": [{ "title": "Update the Rust toolchain", "command": "rustup update" }]
+    }
+}

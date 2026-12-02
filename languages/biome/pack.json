@@ -1,0 +1,104 @@
+{
+    "id": "biome",
+    "name": "Biome",
+    "version": "2.1.0",
+    "description": "Biome's language server, for JavaScript, TypeScript, JSON and CSS: errors as you type, and formatting. Installed as Biome's own program, not an npm package.",
+    "homepage": "https://biomejs.dev/",
+    "languages": [
+        {
+            "id": "javascript",
+            "extensions": [
+                ".js",
+                ".mjs",
+                ".cjs"
+            ]
+        },
+        {
+            "id": "javascriptreact",
+            "extensions": [
+                ".jsx"
+            ]
+        },
+        {
+            "id": "typescript",
+            "extensions": [
+                ".ts",
+                ".mts",
+                ".cts"
+            ]
+        },
+        {
+            "id": "typescriptreact",
+            "extensions": [
+                ".tsx"
+            ]
+        },
+        {
+            "id": "json",
+            "extensions": [
+                ".json"
+            ]
+        },
+        {
+            "id": "jsonc",
+            "extensions": [
+                ".jsonc"
+            ]
+        },
+        {
+            "id": "css",
+            "extensions": [
+                ".css"
+            ]
+        }
+    ],
+    "server": {
+        "command": "biome",
+        "args": [
+            "lsp-proxy"
+        ],
+        "paths": [
+            "~/.local/bin/biome"
+        ]
+    },
+    "install": {
+        "windows": [
+            {
+                "title": "Install Biome with winget",
+                "command": "winget install --exact --id BiomeJS.Biome"
+            }
+        ],
+        "macos": [
+            {
+                "title": "Install Biome with Homebrew",
+                "command": "brew install biome"
+            }
+        ],
+        "linux": [
+            {
+                "title": "Download Biome's newest release into ~/.local/bin",
+                "command": "$arch = if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64') { 'arm64' } else { 'x64' }; $release = Invoke-RestMethod 'https://api.github.com/repos/biomejs/biome/releases?per_page=30' | Where-Object { $_.tag_name -like '@biomejs/biome@*' -and -not $_.prerelease } | Select-Object -First 1; $asset = $release.assets | Where-Object name -eq \"biome-linux-$arch\"; $bin = Join-Path $HOME '.local/bin'; New-Item -ItemType Directory -Force $bin | Out-Null; Invoke-WebRequest $asset.browser_download_url -OutFile (Join-Path $bin 'biome'); chmod +x (Join-Path $bin 'biome'); Write-Host \"Installed Biome $($release.tag_name) in $bin\""
+            }
+        ]
+    },
+    "update": {
+        "windows": [
+            {
+                "title": "Update Biome with winget",
+                "command": "winget upgrade --exact --id BiomeJS.Biome"
+            }
+        ],
+        "macos": [
+            {
+                "title": "Update Biome with Homebrew",
+                "command": "brew upgrade biome"
+            }
+        ],
+        "linux": [
+            {
+                "title": "Download Biome's newest release into ~/.local/bin",
+                "command": "$arch = if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64') { 'arm64' } else { 'x64' }; $release = Invoke-RestMethod 'https://api.github.com/repos/biomejs/biome/releases?per_page=30' | Where-Object { $_.tag_name -like '@biomejs/biome@*' -and -not $_.prerelease } | Select-Object -First 1; $asset = $release.assets | Where-Object name -eq \"biome-linux-$arch\"; $bin = Join-Path $HOME '.local/bin'; New-Item -ItemType Directory -Force $bin | Out-Null; Invoke-WebRequest $asset.browser_download_url -OutFile (Join-Path $bin 'biome'); chmod +x (Join-Path $bin 'biome'); Write-Host \"Installed Biome $($release.tag_name) in $bin\""
+            }
+        ]
+    }
+}

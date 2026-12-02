@@ -1,4 +1,5 @@
-# Every push to main tests the plugins, then builds, signs, and publishes them with the plugin catalog.
+# Every push to main tests the plugins, then builds, signs, and publishes them with the plugin catalog, and the
+# language packs with theirs.
 # Uses the same secrets as TaskProxyApp: the update signing key, and the CDN's SFTP login.
 name: Publish plugins
 
@@ -40,12 +41,21 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path upload | Out-Null
           Copy-Item dist/catalog.json upload/catalog.json
-          Get-ChildItem dist -Directory | ForEach-Object {
+          Get-ChildItem dist -Directory | Where-Object Name -ne 'languages' | ForEach-Object {
             $version = (Get-Content (Join-Path $_.FullName 'plugin.json') -Raw | ConvertFrom-Json).version
             $target = "upload/$($_.Name)/$version"
             New-Item -ItemType Directory -Force -Path $target | Out-Null
             Copy-Item (Join-Path $_.FullName 'plugin.json') $target
             Copy-Item (Join-Path $_.FullName 'plugin.wasm') $target
+          }
+          # Language packs go beside the plugins, each by its version, with their own catalog.
+          New-Item -ItemType Directory -Force -Path languages-upload | Out-Null
+          Copy-Item dist/languages/catalog.json languages-upload/catalog.json
+          Get-ChildItem dist/languages -Directory | ForEach-Object {
+            $version = (Get-Content (Join-Path $_.FullName 'pack.json') -Raw | ConvertFrom-Json).version
+            $target = "languages-upload/$($_.Name)/$version"
+            New-Item -ItemType Directory -Force -Path $target | Out-Null
+            Copy-Item (Join-Path $_.FullName 'pack.json') $target
           }
       - name: Upload to the CDN
         uses: garygrossgarten/github-action-scp@release
@@ -56,3 +66,12 @@ jobs:
           port: ${{ secrets.CDN_SERVER_PORT }}
           local: "upload"
           remote: "${{ secrets.CDN_APP_PATH }}/task-proxy/plugins/"
+      - name: Upload the language packs to the CDN
+        uses: garygrossgarten/github-action-scp@release
+        with:
+          host: ${{ secrets.CDN_SERVER_DOMAIN }}
+          username: ${{ secrets.CDN_SERVER_USER }}
+          password: ${{ secrets.CDN_SERVER_PW }}
+          port: ${{ secrets.CDN_SERVER_PORT }}
+          local: "languages-upload"
+          remote: "${{ secrets.CDN_APP_PATH }}/task-proxy/languages/"

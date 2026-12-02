@@ -1,0 +1,19 @@
+{
+    "id": "csharp",
+    "name": "C#",
+    "version": "2.1.0",
+    "description": "csharp-ls, a C# language server, for C# files. Needs the .NET SDK.",
+    "homepage": "https://github.com/razzmatazz/csharp-language-server",
+    "languages": [{ "id": "csharp", "extensions": [".cs", ".csx"] }],
+    "server": { "command": "csharp-ls", "paths": ["~/.dotnet/tools/csharp-ls"] },
+    "install": {
+        "windows": [{ "title": "Install csharp-ls as a .NET tool", "command": "dotnet tool install --global csharp-ls" }],
+        "macos": [{ "title": "Install csharp-ls as a .NET tool", "command": "dotnet tool install --global csharp-ls" }],
+        "linux": [{ "title": "Install csharp-ls as a .NET tool", "command": "dotnet tool install --global csharp-ls" }]
+    },
+    "update": {
+        "windows": [{ "title": "Update csharp-ls", "command": "dotnet tool update --global csharp-ls" }],
+        "macos": [{ "title": "Update csharp-ls", "command": "dotnet tool update --global csharp-ls" }],
+        "linux": [{ "title": "Update csharp-ls", "command": "dotnet tool update --global csharp-ls" }]
+    }
+}
