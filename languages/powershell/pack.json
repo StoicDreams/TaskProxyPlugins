@@ -1,7 +1,7 @@
 {
     "id": "powershell",
     "name": "PowerShell",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "description": "PowerShell Editor Services, the language server VS Code's PowerShell extension uses, for PowerShell scripts. Runs in PowerShell 7.",
     "homepage": "https://github.com/PowerShell/PowerShellEditorServices",
     "languages": [
@@ -22,6 +22,13 @@
             "-NonInteractive",
             "-Command",
             "$folder = Join-Path $HOME '.taskproxy/powershell-editor-services'; & (Join-Path $folder 'PowerShellEditorServices/Start-EditorServices.ps1') -Stdio -HostName 'Task Proxy' -HostProfileId 'TaskProxy' -HostVersion '1.0.0' -BundledModulesPath $folder -LogPath (Join-Path $folder 'logs') -SessionDetailsPath (Join-Path $folder 'session.json') -FeatureFlags @() -AdditionalModules @()"
+        ],
+        "check": [
+            "-NoLogo",
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            "if (-not (Test-Path (Join-Path $HOME '.taskproxy/powershell-editor-services/PowerShellEditorServices/Start-EditorServices.ps1'))) { [Console]::Error.WriteLine('PowerShell Editor Services is not downloaded yet.'); exit 1 }"
         ]
     },
     "install": {
