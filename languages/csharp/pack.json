@@ -1,11 +1,20 @@
 {
     "id": "csharp",
     "name": "C#",
-    "version": "2.1.0",
-    "description": "csharp-ls, a C# language server, for C# files. Needs the .NET SDK.",
+    "version": "2.1.1",
+    "description": "csharp-ls, a C# language server, for C# files. Needs the .NET 10 SDK.",
     "homepage": "https://github.com/razzmatazz/csharp-language-server",
     "languages": [{ "id": "csharp", "extensions": [".cs", ".csx"] }],
     "server": { "command": "csharp-ls", "paths": ["~/.dotnet/tools/csharp-ls"] },
+    "needs": [{
+        "name": "the .NET 10 SDK, which csharp-ls needs",
+        "command": "dotnet", "paths": ["~/.dotnet/dotnet"], "check": ["--list-sdks"], "expect": "^(1\\d|[2-9]\\d)\\.",
+        "install": {
+            "windows": [{ "title": "Install the .NET 10 SDK", "command": "winget install --exact --id Microsoft.DotNet.SDK.10" }],
+            "macos": [{ "title": "Install the .NET 10 SDK", "command": "brew install --cask dotnet-sdk" }],
+            "linux": [{ "title": "Install the .NET 10 SDK in your home folder", "command": "$installer = Join-Path ([IO.Path]::GetTempPath()) 'dotnet-install.ps1'; Invoke-WebRequest https://dot.net/v1/dotnet-install.ps1 -OutFile $installer; & $installer -Channel 10.0" }]
+        }
+    }],
     "install": {
         "windows": [{ "title": "Install csharp-ls as a .NET tool", "command": "dotnet tool install --global csharp-ls" }],
         "macos": [{ "title": "Install csharp-ls as a .NET tool", "command": "dotnet tool install --global csharp-ls" }],

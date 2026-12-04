@@ -1,11 +1,20 @@
 {
     "id": "rust",
     "name": "Rust",
-    "version": "2.1.1",
+    "version": "2.1.2",
     "description": "rust-analyzer, the Rust language server, for Rust files.",
     "homepage": "https://rust-analyzer.github.io/",
     "languages": [{ "id": "rust", "extensions": [".rs"] }],
     "server": { "command": "rust-analyzer", "paths": ["~/.cargo/bin/rust-analyzer"], "check": ["--version"] },
+    "needs": [{
+        "name": "rustup, the Rust toolchain installer",
+        "command": "rustup", "paths": ["~/.cargo/bin/rustup"], "check": ["--version"],
+        "install": {
+            "windows": [{ "title": "Install rustup", "command": "winget install --exact --id Rustlang.Rustup" }],
+            "macos": [{ "title": "Install rustup", "command": "sh -c \"curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y\"" }],
+            "linux": [{ "title": "Install rustup", "command": "sh -c \"curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y\"" }]
+        }
+    }],
     "install": {
         "windows": [{ "title": "Add rust-analyzer to the Rust toolchain", "command": "rustup component add rust-analyzer" }],
         "macos": [{ "title": "Add rust-analyzer to the Rust toolchain", "command": "rustup component add rust-analyzer" }],
