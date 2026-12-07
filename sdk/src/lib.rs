@@ -22,13 +22,13 @@ pub use host::{GitRemote, GitRepo, Host, HostInfo, HttpRequest, HttpResponse, ho
 pub use protocol::{
     ActionRequest, ActionResult, BranchInfoRequest, Dialog, FileNotesRequest, HostAction, Message,
     Navigate, Notification, NotificationLink, NotificationReadRequest, NotificationsRequest,
-    RenderRequest,
+    OpenPullRequest, OpenedPull, RenderRequest,
 };
 pub use serde_json::{self, Map, Value, json};
 
 /// The newest plugin spec version this SDK speaks. A manifest lists the spec versions a plugin supports as `spec`,
 /// each the lowest patch of its line the plugin needs, which is often lower than this. See `spec/` in this repo.
-pub const SPEC_VERSION: &str = "0.1.4";
+pub const SPEC_VERSION: &str = "0.1.5";
 
 /// What a manifest names as `apiVersion` while it supports spec line 0.1, for Task Proxy 0.1.121 and earlier,
 /// which read no `spec`.
@@ -104,6 +104,13 @@ pub trait Plugin {
     /// [`Plugin::action`] with the page `gitFileNotes`.
     fn file_notes(&self, _host: &dyn Host, _request: FileNotesRequest) -> Result<Option<ui::Node>> {
         Ok(None)
+    }
+
+    /// Opens a pull request from a repo's branch, when the manifest contributes `pullRequests` (since spec 0.1.5).
+    /// Answers the one already open for the branch, with `existing`, rather than opening another. An error is a
+    /// sentence the user can act on, such as that the branch isn't pushed yet.
+    fn open_pull(&self, _host: &dyn Host, _request: OpenPullRequest) -> Result<OpenedPull> {
+        Err(Error::new("This plugin doesn't open pull requests."))
     }
 
     /// The user closed a notification in the Alerts panel, so it should be marked read.
@@ -195,6 +202,14 @@ macro_rules! export_plugin {
                 let input = $crate::__pdk::input_bytes();
                 respond($crate::run_export(&input, |request| {
                     ($plugin).file_notes(&$crate::host::TaskProxy, request)
+                }))
+            }
+
+            #[unsafe(no_mangle)]
+            pub extern "C" fn open_pull() -> i32 {
+                let input = $crate::__pdk::input_bytes();
+                respond($crate::run_export(&input, |request| {
+                    ($plugin).open_pull(&$crate::host::TaskProxy, request)
                 }))
             }
 

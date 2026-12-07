@@ -11,7 +11,9 @@ use crate::util::{
 };
 use crate::{go_to, open_on_github, side};
 use taskproxy_plugin_sdk::ui::{self, Action, Choice, Column, Field, FieldKind, Node, TableRow};
-use taskproxy_plugin_sdk::{ActionRequest, ActionResult, Error, Map, Result, Value, json};
+use taskproxy_plugin_sdk::{
+    ActionRequest, ActionResult, Error, Map, OpenPullRequest, OpenedPull, Result, Value, json,
+};
 
 const PER_PAGE: u64 = 25;
 
@@ -951,20 +953,7 @@ pub fn new_page(github: &GitHub, page_params: &Map<String, Value>) -> Result<Nod
         .host
         .store_get(&draft_key(&target, &head_ref))?
         .unwrap_or(Value::Null);
-    let first_message = text(&commits[0], "/commit/message");
-    let default_title = if commits.len() == 1 {
-        first_message.lines().next().unwrap_or("").to_string()
-    } else {
-        title_from_branch(&branch)
-    };
-    let default_body = if commits.len() == 1 {
-        first_message
-            .split_once("\n\n")
-            .map(|(_, rest)| rest.trim().to_string())
-            .unwrap_or_default()
-    } else {
-        String::new()
-    };
+    let (default_title, default_body) = defaults(commits, &branch);
     let title = Some(text(&draft, "/title"))
         .filter(|t| !t.is_empty())
         .unwrap_or(default_title);
@@ -1069,6 +1058,116 @@ pub fn new_page(github: &GitHub, page_params: &Map<String, Value>) -> Result<Nod
             )),
     ));
     Ok(ui::stack(children))
+}
+
+/// The title and description a pull request of `commits` from `branch` starts with: a single commit's message, or
+/// a title from the branch's name.
+fn defaults(commits: &[Value], branch: &str) -> (String, String) {
+    if commits.len() != 1 {
+        return (title_from_branch(branch), String::new());
+    }
+    let message = text(&commits[0], "/commit/message");
+    let title = message.lines().next().unwrap_or("").trim().to_string();
+    let body = message
+        .split_once("\n\n")
+        .map(|(_, rest)| rest.trim().to_string())
+        .unwrap_or_default();
+    (title, body)
+}
+
+/// Opens a pull request from a repo's branch, for Git Across Repos (the `pullRequests` contribution): in the
+/// repository the New pull request page opens it in by default (a fork's parent, or `upstream`), into `base` or that
+/// repository's default branch, titled as that page would be when no title is given. The one already open for the
+/// branch is answered instead, and a branch GitHub doesn't have, or with nothing to merge, is a sentence saying so.
+pub fn open(github: &GitHub, request: &OpenPullRequest) -> Result<OpenedPull> {
+    let branch = request.branch.trim();
+    if !valid_branch(branch) {
+        return Err(Error::new(
+            "Check out a branch to open a pull request from it.",
+        ));
+    }
+    let context = repo::context_of_folder(github.host, &request.repo)?;
+    let route = route(github, &context, "")?;
+    let target = route.target.clone();
+    let base = match request
+        .base
+        .as_deref()
+        .map(str::trim)
+        .filter(|b| !b.is_empty())
+    {
+        Some(base) => base.to_string(),
+        None => cache::repo_info(github, &target)?.default_branch,
+    };
+    if !valid_branch(&base) {
+        return Err(Error(format!("{} is not a branch name.", base)));
+    }
+    if branch == base && target == route.head {
+        return Err(Error(format!(
+            "{} is the branch it would merge into. Check out a branch with your change first.",
+            branch
+        )));
+    }
+    let open = github.get(&target.api(&format!(
+        "pulls?head={}&state=open&per_page=1",
+        encode(&format!("{}:{}", route.head.owner, branch))
+    )))?;
+    if let Some(existing) = list(&open, "").first() {
+        return Ok(OpenedPull {
+            number: text(existing, "/number"),
+            title: text(existing, "/title"),
+            url: text(existing, "/html_url"),
+            existing: true,
+        });
+    }
+    let compare = match github.get(&target.api(&format!(
+        "compare/{}...{}",
+        encode(&base),
+        route.compare_head(branch)
+    ))) {
+        Ok(compare) => compare,
+        Err(error)
+            if crate::client::problem(&error) == crate::client::Problem::Settings
+                && error.0.starts_with(crate::client::NOT_FOUND) =>
+        {
+            return Err(Error(format!(
+                "GitHub doesn't have {} yet. Push it first.",
+                branch
+            )));
+        }
+        Err(error) => return Err(error),
+    };
+    let commits = list(&compare, "/commits");
+    if commits.is_empty() {
+        return Err(Error(format!(
+            "{} has no commits that {} doesn't. Commit and push your change first.",
+            branch, base
+        )));
+    }
+    let (default_title, default_body) = defaults(commits, branch);
+    let title = Some(request.title.trim().to_string())
+        .filter(|t| !t.is_empty())
+        .unwrap_or(default_title);
+    let body = if request.body.trim().is_empty() {
+        default_body
+    } else {
+        request.body.clone()
+    };
+    let head_ref = route.head_ref(branch);
+    let created = github.post(
+        &target.api("pulls"),
+        &json!({ "title": title, "head": head_ref, "base": base, "body": body, "draft": request.draft }),
+    )?;
+    github
+        .host
+        .store_set(&draft_key(&target, &head_ref), None)?;
+    Ok(OpenedPull {
+        number: text(&created, "/number"),
+        title: Some(text(&created, "/title"))
+            .filter(|t| !t.is_empty())
+            .unwrap_or(title),
+        url: text(&created, "/html_url"),
+        existing: false,
+    })
 }
 
 const AI_INSTRUCTIONS: &str = "Write a pull request title and description for the changes below, from their commits and \
@@ -1658,6 +1757,146 @@ mod tests {
         assert!(
             shown(&render(&host, "new-pull", json!({})).unwrap())
                 .contains("GitHub doesn't have 7-docs yet.")
+        );
+    }
+
+    fn open_request(branch: &str) -> OpenPullRequest {
+        OpenPullRequest {
+            repo: String::new(),
+            branch: branch.into(),
+            ..Default::default()
+        }
+    }
+
+    /// Git Across Repos opens one from the branch it names, titled as the page would title it when no title is
+    /// given, and answers the one already open rather than opening another.
+    #[test]
+    fn a_pull_request_opens_from_a_named_branch_without_its_page() {
+        let host = connected();
+        answer_compare(&host);
+        host.answer(
+            "POST",
+            "/repos/acme/app/pulls",
+            201,
+            json!({ "number": 15, "title": "Fix login", "html_url": "https://github.com/acme/app/pull/15" }),
+        );
+        let github = GitHub::connect(&host).unwrap().unwrap();
+        let mut request = open_request("12-fix-login");
+        request.draft = true;
+        let opened = open(&github, &request).unwrap();
+        assert_eq!(
+            opened,
+            OpenedPull {
+                number: "15".into(),
+                title: "Fix login".into(),
+                url: "https://github.com/acme/app/pull/15".into(),
+                existing: false
+            }
+        );
+        assert_eq!(
+            host.sent_body("POST", "/repos/acme/app/pulls").unwrap(),
+            json!({ "title": "Fix login", "head": "12-fix-login", "base": "main", "body": "", "draft": true })
+        );
+        // A title and base named are used as given
+        request.title = "Raise the login timeout".into();
+        request.body = "Why".into();
+        request.base = Some("release".into());
+        host.answer(
+            "GET",
+            "/repos/acme/app/compare/release...12-fix-login",
+            200,
+            json!({ "commits": [{ "commit": { "message": "x" } }] }),
+        );
+        open(&github, &request).unwrap();
+        assert_eq!(
+            host.sent_body("POST", "/repos/acme/app/pulls").unwrap(),
+            json!({ "title": "Raise the login timeout", "head": "12-fix-login", "base": "release", "body": "Why", "draft": true })
+        );
+        host.answer(
+            "GET",
+            "/repos/acme/app/pulls",
+            200,
+            json!([{ "number": 3, "title": "Docs", "html_url": "https://github.com/acme/app/pull/3" }]),
+        );
+        let posts = host
+            .sent_paths()
+            .iter()
+            .filter(|p| p.starts_with("POST"))
+            .count();
+        let existing = open(&github, &open_request("12-fix-login")).unwrap();
+        assert_eq!((existing.number.as_str(), existing.existing), ("3", true));
+        assert_eq!(
+            host.sent_paths()
+                .iter()
+                .filter(|p| p.starts_with("POST"))
+                .count(),
+            posts
+        );
+    }
+
+    /// Each reason one can't be opened is a sentence, and nothing is sent to open it.
+    #[test]
+    fn a_pull_request_that_cant_open_from_a_named_branch_says_why() {
+        let host = connected();
+        let github = GitHub::connect(&host).unwrap().unwrap();
+        let why = |branch: &str| open(&github, &open_request(branch)).unwrap_err().0;
+        assert!(why("").contains("Check out a branch"));
+        assert!(why("main").contains("main is the branch it would merge into"));
+        host.answer("GET", "/repos/acme/app/pulls", 200, json!([]));
+        host.answer(
+            "GET",
+            "/repos/acme/app/compare/main...7-docs",
+            404,
+            json!({ "message": "Not Found" }),
+        );
+        assert!(why("7-docs").contains("GitHub doesn't have 7-docs yet."));
+        host.answer(
+            "GET",
+            "/repos/acme/app/compare/main...7-docs",
+            200,
+            json!({ "commits": [] }),
+        );
+        assert!(why("7-docs").contains("7-docs has no commits that main doesn't."));
+        let mut other = open_request("7-docs");
+        other.repo = "lib".into();
+        assert!(
+            open(&github, &other)
+                .unwrap_err()
+                .0
+                .contains("The repo lib has no remote on github.com.")
+        );
+        assert!(!host.sent_paths().iter().any(|p| p.starts_with("POST")));
+    }
+
+    /// From a fork, it opens in the parent with an owner head, as the page does.
+    #[test]
+    fn a_fork_opens_a_named_branchs_pull_request_in_its_parent() {
+        let host = forked();
+        host.answer(
+            "GET",
+            "/repos/acme/app",
+            200,
+            json!({ "default_branch": "main" }),
+        );
+        host.answer("GET", "/repos/acme/app/pulls", 200, json!([]));
+        host.answer("GET", "/repos/acme/app/compare/main...me:12-fix-login", 200, json!({
+            "commits": [{ "sha": "1111111", "commit": { "message": "Raise the timeout\n\nSlow networks." } }]
+        }));
+        host.answer(
+            "POST",
+            "/repos/acme/app/pulls",
+            201,
+            json!({ "number": 4, "html_url": "https://github.com/acme/app/pull/4" }),
+        );
+        let github = GitHub::connect(&host).unwrap().unwrap();
+        let opened = open(&github, &open_request("12-fix-login")).unwrap();
+        assert_eq!(
+            (opened.number.as_str(), opened.title.as_str()),
+            ("4", "Raise the timeout")
+        );
+        assert_eq!(
+            host.sent_body("POST", "/repos/acme/app/pulls").unwrap(),
+            json!({ "title": "Raise the timeout", "head": "me:12-fix-login", "base": "main", "body": "Slow networks.", "draft": false })
         );
     }
 

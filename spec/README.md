@@ -65,6 +65,7 @@ Those releases also do not check `spec`, so they run a plugin that lists `0.1.1`
 | 0.1.2 | Released | The `reorder` node, for items the user drags into order, and forms' `inline`, for fields and buttons in one row. |
 | 0.1.3 | Released | Images in markdown, from data URIs, and HTTP answers as base64 to download them. A switch between rendered and raw markdown. Properties that switch to an editor when their label is clicked. Forms that fill a host action's fields, such as a branch's name. |
 | 0.1.4 | Draft | For the GitHub plugin: the project's repos and remotes (`gitRemotes`), a line added to the commit message (`git.commitMessage`), drafts from the user's AI (`aiWrite`), HTTP redirects followed, notes beside a file in the Git Controller (`gitFileNotes`), and pages opened from selected text (`fromText`). Themes for table rows and `clip` text, `navigate`'s `side` and `cover`, results' `cover`, forms' `changed`, and buttons' `on`, which draws a switch. |
+| 0.1.5 | Draft | For Git Across Repos: pull requests opened in many projects at once (`pullRequests`, `open_pull`). |
 
 ## Task Proxy releases
 
@@ -73,7 +74,9 @@ Those releases also do not check `spec`, so they run a plugin that lists `0.1.1`
 | 0.1.115 to 0.1.117 | An early form of 0.1.0, as `apiVersion: 1`, without the `select`, `clip`, `panel`, and `inputs` nodes, sortable columns, dialogs, mentions, or notifications. Plugins drawn with those show placeholders. |
 | 0.1.118 to 0.1.121 | 0.1.0, as `apiVersion: 1`. `spec` is not read. |
 | 0.1.122 | 0.1.2. Checks `spec`, and offers the newest catalog version it can run. |
-| 0.1.123 and later | 0.1.3 |
+| 0.1.123 to the last Tauri release | 0.1.3 |
+| The native app's first release | 0.1.4 |
+| Later releases of the native app | 0.1.5 |
 
 Add a row when a release changes what it supports.
 
@@ -85,7 +88,7 @@ Each plugin version records the spec versions it supports in its `plugin.json`, 
 |---|---|---|
 | Jira | 0.1.0 to 0.1.2 | 0.1.0, as `apiVersion: 1` |
 | Jira | 0.1.3 and later | 0.1.0, with drag and drop in its column editor where Task Proxy supports 0.1.2, and description images, editable View fields, and editable branch names where it supports 0.1.3 |
-| GitHub | 0.1.0 and later | 0.1.4: the project's remotes, `Fixes #N` lines in the commit message, AI drafts, job logs through redirects, review comments beside a file's diff, and New issue from selected text |
+| GitHub | 0.1.0 and later | 0.1.4, and pull requests from Git Across Repos where Task Proxy supports 0.1.5: the project's remotes, `Fixes #N` lines in the commit message, AI drafts, job logs through redirects, review comments beside a file's diff, and New issue from selected text |
 
 Add a row when a plugin changes the spec versions it supports.
 

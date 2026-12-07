@@ -144,6 +144,15 @@ impl Plugin for GitHubPlugin {
         }
     }
 
+    fn open_pull(&self, host: &dyn Host, request: OpenPullRequest) -> Result<OpenedPull> {
+        match GitHub::connect(host)? {
+            Some(github) => pulls::open(&github, &request),
+            None => Err(Error::new(
+                "GitHub needs a token for this project. Set it up in Tools > Plugins.",
+            )),
+        }
+    }
+
     fn notifications(
         &self,
         host: &dyn Host,
@@ -613,7 +622,12 @@ pub(crate) mod tests {
         assert_eq!(manifest["permissions"]["ai"], json!(["write"]));
         assert_eq!(
             manifest["contributes"],
-            json!(["gitBranchInfo", "gitFileNotes", "notifications"])
+            json!([
+                "gitBranchInfo",
+                "gitFileNotes",
+                "notifications",
+                "pullRequests"
+            ])
         );
         let pages: Vec<&str> = manifest["pages"]
             .as_array()

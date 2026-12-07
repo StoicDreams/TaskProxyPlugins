@@ -46,6 +46,44 @@ pub struct FileNotesRequest {
     pub path: String,
 }
 
+/// Asks a plugin to open a pull request from a repo's branch, as Git Across Repos does in each project it was given
+/// (the `pullRequests` contribution, since spec 0.1.5). The call runs in that project, which may not be the one open:
+/// `gitRemotes` and `currentBranch` answer for it, and `currentBranch` for the repo named here.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenPullRequest {
+    /// The repo's folder relative to the project, `""` for the project's own, as `gitRemotes` names it.
+    #[serde(default)]
+    pub repo: String,
+    /// Its checked-out branch, the pull request's head.
+    pub branch: String,
+    /// The branch to merge into, or `None` for the repository's default.
+    #[serde(default)]
+    pub base: Option<String>,
+    /// The title, or `""` for the plugin to choose one, as from a single commit's message.
+    #[serde(default)]
+    pub title: String,
+    /// The description, markdown.
+    #[serde(default)]
+    pub body: String,
+    #[serde(default)]
+    pub draft: bool,
+}
+
+/// The pull request [`OpenPullRequest`] opened, or the one already open for the branch.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenedPull {
+    /// Its number, such as `12`, or another id the service shows.
+    pub number: String,
+    pub title: String,
+    /// Its web address, which Task Proxy offers to open in the browser.
+    pub url: String,
+    /// One was already open for the branch, so nothing was opened.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub existing: bool,
+}
+
 /// What an action does next. Leave everything empty to change nothing.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]

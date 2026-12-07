@@ -198,6 +198,24 @@ pub fn is_no_remote(error: &Error) -> bool {
     error.0 == NO_REMOTE
 }
 
+/// The repository of the project's repo in `folder` (`""` for the project's own), its `origin` first, for a call
+/// about that repo rather than a page.
+pub fn context_of_folder(host: &dyn Host, folder: &str) -> Result<Context> {
+    let all = found(host)?;
+    let repo = all
+        .iter()
+        .find(|found| found.folder == folder && found.parent_of.is_none())
+        .cloned()
+        .ok_or_else(|| {
+            Error::new(if folder.is_empty() {
+                NO_REMOTE.to_string()
+            } else {
+                format!("The repo {} has no remote on github.com.", folder)
+            })
+        })?;
+    Ok(Context { repo, all })
+}
+
 impl Context {
     pub fn slug(&self) -> &Slug {
         &self.repo.slug
