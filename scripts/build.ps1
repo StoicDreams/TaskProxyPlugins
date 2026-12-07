@@ -14,6 +14,10 @@ new one dropped, so a Task Proxy that is not updated still finds the newest vers
 Language packs in languages/<id>/pack.json are checked and copied to dist/languages/<id>/pack.json, signed with -Sign,
 and listed in dist/languages/catalog.json with -Catalog (languages/README.md).
 
+The catalog of Ollama models for Task Proxy's Local Models tab, models/ollama/catalog.json, is checked as Task Proxy
+reads it and copied to dist/models/ollama/catalog.json, signed with -Sign. Task Proxy uses it only when its signature
+matches, else the copy built into it (services/resources/ollama/catalog.json in TaskProxyApp, kept the same).
+
 -UpdateAppFixtures copies the test plugin into the TaskProxyApp checkout beside this repo, for its Rust tests, signed
 with a new key made only for the tests, whose private half is deleted.
 #>
@@ -38,6 +42,16 @@ function Assert-LanguagePack($Pack, [string]$Folder) {
         foreach ($ext in @($language.extensions)) { if ($ext -notlike '.*') { throw "languages/$Folder/pack.json: $ext needs its dot." } }
     }
     if (-not $Pack.server.command -or $Pack.server.command -match '[|&;<>`$"''\r\n]') { throw "languages/$Folder/pack.json needs a server command that is a program, not a shell line." }
+}
+
+# Checks the model catalog as Task Proxy reads it, so one it would leave models out of is never published.
+function Assert-ModelCatalog($Catalog) {
+    if (-not @($Catalog.models).Count) { throw 'models/ollama/catalog.json lists no models.' }
+    foreach ($model in $Catalog.models) {
+        if ($model.name -notmatch '^[A-Za-z0-9][A-Za-z0-9._\-/:]{0,199}$' -or $model.name -like '*..*') { throw "models/ollama/catalog.json: `"$($model.name)`" isn't a model name Ollama takes." }
+        if (-not $model.title -or -not ($model.size -gt 0)) { throw "models/ollama/catalog.json: $($model.name) needs a title and its size in bytes." }
+        foreach ($job in @($model.jobs)) { if ($job -notin @('commit', 'review', 'pages')) { throw "models/ollama/catalog.json: $($model.name) has the job `"$job`", not commit, review or pages." } }
+    }
 }
 
 function Invoke-Native([string]$What, [scriptblock]$Command) {
@@ -161,6 +175,15 @@ try {
         New-Item -ItemType Directory -Force -Path $languageDist | Out-Null
         ConvertTo-Json -InputObject @($languageEntries) -Depth 10 | Set-Content (Join-Path $languageDist 'catalog.json')
         Write-Host "Wrote $(Join-Path $languageDist 'catalog.json')" -ForegroundColor Green
+    }
+    $modelSource = Join-Path $root 'models/ollama/catalog.json'
+    if (Test-Path $modelSource) {
+        Assert-ModelCatalog (Get-Content $modelSource -Raw | ConvertFrom-Json)
+        $modelOut = Join-Path $dist 'models/ollama'
+        New-Item -ItemType Directory -Force -Path $modelOut | Out-Null
+        Copy-Item $modelSource (Join-Path $modelOut 'catalog.json')
+        Write-Host "Checked the Ollama model catalog" -ForegroundColor Green
+        if ($Sign) { Invoke-Signer (Join-Path $modelOut 'catalog.json') }
     }
     if ($UpdateAppFixtures) {
         $app = Join-Path (Split-Path $root -Parent) 'TaskProxyApp/services/tests/fixtures/plugins'
