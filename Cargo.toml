@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["sdk", "test-plugin", "plugins/jira"]
+members = ["sdk", "test-plugin", "plugins/jira", "plugins/github"]
 
 [workspace.package]
 edition = "2024"

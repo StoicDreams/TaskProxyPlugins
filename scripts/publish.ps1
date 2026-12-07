@@ -17,7 +17,8 @@ Steps:
 4. Lint with clippy, failing on any warning, as CI does.
 5. Run every test.
 6. Build every plugin to WebAssembly, into dist/<id>, and check every language pack, into dist/languages/<id>.
-7. Write the Jira demo screens to plugins/jira/demo, which TaskProxyApp's website capture reads from this checkout.
+7. Write the Jira and GitHub demo screens to plugins/jira/demo and plugins/github/demo, which TaskProxyApp's website
+   recordings read from this checkout.
 
 Nothing here writes into TaskProxyApp, so publishing plugins never needs an app commit or release. Its tests keep the
 test plugin they were written for; when the test plugin itself changes, this says so, and build.ps1
@@ -183,6 +184,9 @@ try {
     Invoke-Check 'Build the plugins' { & (Join-Path $PSScriptRoot 'build.ps1') }
     Invoke-Check 'Write the Jira demo screens' {
         cargo run --quiet -p taskproxy-jira --example demo -- (Join-Path $root 'plugins/jira/demo') | Out-Null
+    }
+    Invoke-Check 'Write the GitHub demo screens' {
+        cargo run --quiet -p taskproxy-github --example demo -- (Join-Path $root 'plugins/github/demo') | Out-Null
     }
     if (Test-Changed @('test-plugin')) {
         Write-Host 'The test plugin changed. If a TaskProxyApp test needs the change, run ./scripts/build.ps1 -UpdateAppFixtures and commit it there.' -ForegroundColor Yellow

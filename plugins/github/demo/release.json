@@ -1,0 +1,125 @@
+{
+  "children": [
+    {
+      "children": [
+        {
+          "text": "Draft",
+          "theme": "warning",
+          "type": "badge"
+        },
+        {
+          "level": 2,
+          "text": "Beacon 2.4.0",
+          "type": "heading"
+        }
+      ],
+      "type": "row"
+    },
+    {
+      "muted": true,
+      "text": "v2.4.0 from main, by priya-shah, drafted 5 hours ago.",
+      "type": "text"
+    },
+    {
+      "children": [
+        {
+          "action": {
+            "host": {
+              "type": "openUrl",
+              "url": "https://github.com/lumen-labs/beacon/releases/tag/v2.4.0"
+            },
+            "icon": "arrow-corner-from-square",
+            "id": "",
+            "label": "Open on GitHub"
+          },
+          "type": "button"
+        },
+        {
+          "action": {
+            "confirm": "Publish Beacon 2.4.0? Everyone who can see lumen-labs/beacon sees it, and people watching it are told.",
+            "icon": "send",
+            "id": "release.publish",
+            "label": "Publish release",
+            "params": {
+              "id": "501",
+              "repo": "lumen-labs/beacon"
+            }
+          },
+          "theme": "primary",
+          "type": "button"
+        },
+        {
+          "action": {
+            "confirm": "Delete the draft release Beacon 2.4.0? This can't be undone.",
+            "icon": "trash",
+            "id": "release.delete",
+            "label": "Delete draft",
+            "params": {
+              "id": "501",
+              "repo": "lumen-labs/beacon"
+            }
+          },
+          "theme": "danger",
+          "type": "button"
+        },
+        {
+          "action": {
+            "host": {
+              "key": "release-edit",
+              "type": "toggle"
+            },
+            "id": "",
+            "label": "Edit"
+          },
+          "theme": "secondary",
+          "type": "button"
+        }
+      ],
+      "type": "toolbar"
+    },
+    {
+      "children": [
+        {
+          "fields": [
+            {
+              "kind": "text",
+              "label": "Name",
+              "name": "name",
+              "value": "Beacon 2.4.0"
+            },
+            {
+              "kind": "textarea",
+              "label": "Notes",
+              "name": "body",
+              "value": "## Fixed\n- Logins wait up to 30 seconds on slow networks, and show progress (#31)\n- Dialog text keeps its contrast in the dark theme (#29)\n\n## New\n- The About page shows the build number (#33)"
+            },
+            {
+              "kind": "checkbox",
+              "label": "Pre-release",
+              "name": "prerelease",
+              "value": false
+            }
+          ],
+          "submit": {
+            "icon": "save",
+            "id": "release.edit",
+            "label": "Save",
+            "params": {
+              "id": "501",
+              "repo": "lumen-labs/beacon"
+            }
+          },
+          "type": "form"
+        }
+      ],
+      "key": "release-edit",
+      "open": false,
+      "type": "panel"
+    },
+    {
+      "text": "## Fixed\n- Logins wait up to 30 seconds on slow networks, and show progress (#31)\n- Dialog text keeps its contrast in the dark theme (#29)\n\n## New\n- The About page shows the build number (#33)",
+      "type": "markdown"
+    }
+  ],
+  "type": "stack"
+}

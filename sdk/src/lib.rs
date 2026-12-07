@@ -18,16 +18,17 @@ pub mod host;
 pub mod protocol;
 pub mod ui;
 
-pub use host::{Host, HostInfo, HttpRequest, HttpResponse, host_supports};
+pub use host::{GitRemote, GitRepo, Host, HostInfo, HttpRequest, HttpResponse, host_supports};
 pub use protocol::{
-    ActionRequest, ActionResult, BranchInfoRequest, Dialog, HostAction, Message, Navigate,
-    Notification, NotificationLink, NotificationReadRequest, NotificationsRequest, RenderRequest,
+    ActionRequest, ActionResult, BranchInfoRequest, Dialog, FileNotesRequest, HostAction, Message,
+    Navigate, Notification, NotificationLink, NotificationReadRequest, NotificationsRequest,
+    RenderRequest,
 };
 pub use serde_json::{self, Map, Value, json};
 
 /// The newest plugin spec version this SDK speaks. A manifest lists the spec versions a plugin supports as `spec`,
 /// each the lowest patch of its line the plugin needs, which is often lower than this. See `spec/` in this repo.
-pub const SPEC_VERSION: &str = "0.1.3";
+pub const SPEC_VERSION: &str = "0.1.4";
 
 /// What a manifest names as `apiVersion` while it supports spec line 0.1, for Task Proxy 0.1.121 and earlier,
 /// which read no `spec`.
@@ -96,6 +97,13 @@ pub trait Plugin {
         _request: NotificationsRequest,
     ) -> Result<Vec<Notification>> {
         Ok(Vec::new())
+    }
+
+    /// Notes about a file beside its diff in the Git Controller, when the manifest contributes `gitFileNotes`
+    /// (since spec 0.1.4). `None` when the plugin has nothing to say about it. Actions from them come to
+    /// [`Plugin::action`] with the page `gitFileNotes`.
+    fn file_notes(&self, _host: &dyn Host, _request: FileNotesRequest) -> Result<Option<ui::Node>> {
+        Ok(None)
     }
 
     /// The user closed a notification in the Alerts panel, so it should be marked read.
@@ -179,6 +187,14 @@ macro_rules! export_plugin {
                 let input = $crate::__pdk::input_bytes();
                 respond($crate::run_export(&input, |request| {
                     ($plugin).notifications(&$crate::host::TaskProxy, request)
+                }))
+            }
+
+            #[unsafe(no_mangle)]
+            pub extern "C" fn file_notes() -> i32 {
+                let input = $crate::__pdk::input_bytes();
+                respond($crate::run_export(&input, |request| {
+                    ($plugin).file_notes(&$crate::host::TaskProxy, request)
                 }))
             }
 

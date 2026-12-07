@@ -1,0 +1,357 @@
+{
+  "children": [
+    {
+      "children": [
+        {
+          "text": "Failed",
+          "theme": "danger",
+          "type": "badge"
+        },
+        {
+          "level": 2,
+          "text": "CI #412",
+          "type": "heading"
+        }
+      ],
+      "type": "row"
+    },
+    {
+      "muted": true,
+      "text": "Wait up to 30 seconds for a login · 12-fix-login-timeout · pull request · started 1 hour ago",
+      "type": "text"
+    },
+    {
+      "children": [
+        {
+          "action": {
+            "host": {
+              "type": "openUrl",
+              "url": "https://github.com/lumen-labs/beacon/actions/runs/8801"
+            },
+            "icon": "arrow-corner-from-square",
+            "id": "",
+            "label": "Open on GitHub"
+          },
+          "type": "button"
+        },
+        {
+          "action": {
+            "icon": "refresh",
+            "id": "run.refresh",
+            "label": "Refresh"
+          },
+          "type": "button"
+        },
+        {
+          "action": {
+            "confirm": "Re-run the failed jobs of CI #412?",
+            "icon": "repeat",
+            "id": "run.rerun-failed",
+            "label": "Re-run failed jobs",
+            "params": {
+              "repo": "lumen-labs/beacon",
+              "run": "8801"
+            }
+          },
+          "theme": "secondary",
+          "type": "button"
+        },
+        {
+          "action": {
+            "confirm": "Re-run every job of CI #412?",
+            "icon": "repeat",
+            "id": "run.rerun",
+            "label": "Re-run all jobs",
+            "params": {
+              "repo": "lumen-labs/beacon",
+              "run": "8801"
+            }
+          },
+          "theme": "secondary",
+          "type": "button"
+        }
+      ],
+      "type": "toolbar"
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "action": {
+                "icon": "terminal",
+                "id": "go",
+                "label": "Show log",
+                "params": {
+                  "job": "66001",
+                  "repo": "lumen-labs/beacon",
+                  "to": "log"
+                }
+              },
+              "theme": "secondary",
+              "type": "button"
+            }
+          ],
+          "type": "toolbar"
+        },
+        {
+          "columns": [
+            "#",
+            "Step",
+            "Result",
+            "Took"
+          ],
+          "rows": [
+            {
+              "cells": [
+                {
+                  "muted": true,
+                  "text": "1",
+                  "type": "text"
+                },
+                {
+                  "text": "Set up job",
+                  "type": "text"
+                },
+                {
+                  "text": "Passed",
+                  "theme": "success",
+                  "type": "badge"
+                },
+                {
+                  "muted": true,
+                  "text": "2s",
+                  "type": "text"
+                }
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "muted": true,
+                  "text": "2",
+                  "type": "text"
+                },
+                {
+                  "text": "Run actions/checkout@v4",
+                  "type": "text"
+                },
+                {
+                  "text": "Passed",
+                  "theme": "success",
+                  "type": "badge"
+                },
+                {
+                  "muted": true,
+                  "text": "1s",
+                  "type": "text"
+                }
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "muted": true,
+                  "text": "3",
+                  "type": "text"
+                },
+                {
+                  "text": "Test",
+                  "type": "text"
+                },
+                {
+                  "text": "Failed",
+                  "theme": "danger",
+                  "type": "badge"
+                },
+                {
+                  "muted": true,
+                  "text": "3m 8s",
+                  "type": "text"
+                }
+              ],
+              "theme": "danger"
+            },
+            {
+              "cells": [
+                {
+                  "muted": true,
+                  "text": "4",
+                  "type": "text"
+                },
+                {
+                  "text": "Post Run actions/checkout@v4",
+                  "type": "text"
+                },
+                {
+                  "text": "Passed",
+                  "theme": "success",
+                  "type": "badge"
+                },
+                {
+                  "muted": true,
+                  "text": "0s",
+                  "type": "text"
+                }
+              ]
+            }
+          ],
+          "type": "table"
+        }
+      ],
+      "key": "job:test (ubuntu-latest)",
+      "open": true,
+      "subtitle": "Failed, 3m 14s",
+      "title": "test (ubuntu-latest)",
+      "type": "section"
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "action": {
+                "icon": "terminal",
+                "id": "go",
+                "label": "Show log",
+                "params": {
+                  "job": "66002",
+                  "repo": "lumen-labs/beacon",
+                  "to": "log"
+                }
+              },
+              "theme": "secondary",
+              "type": "button"
+            }
+          ],
+          "type": "toolbar"
+        },
+        {
+          "columns": [
+            "#",
+            "Step",
+            "Result",
+            "Took"
+          ],
+          "rows": [
+            {
+              "cells": [
+                {
+                  "muted": true,
+                  "text": "1",
+                  "type": "text"
+                },
+                {
+                  "text": "Set up job",
+                  "type": "text"
+                },
+                {
+                  "text": "Passed",
+                  "theme": "success",
+                  "type": "badge"
+                },
+                {
+                  "muted": true,
+                  "text": "5s",
+                  "type": "text"
+                }
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "muted": true,
+                  "text": "2",
+                  "type": "text"
+                },
+                {
+                  "text": "Test",
+                  "type": "text"
+                },
+                {
+                  "text": "Passed",
+                  "theme": "success",
+                  "type": "badge"
+                },
+                {
+                  "muted": true,
+                  "text": "5m 54s",
+                  "type": "text"
+                }
+              ]
+            }
+          ],
+          "type": "table"
+        }
+      ],
+      "key": "job:test (windows-latest)",
+      "open": false,
+      "subtitle": "Passed, 6m 2s",
+      "title": "test (windows-latest)",
+      "type": "section"
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "action": {
+                "icon": "terminal",
+                "id": "go",
+                "label": "Show log",
+                "params": {
+                  "job": "66003",
+                  "repo": "lumen-labs/beacon",
+                  "to": "log"
+                }
+              },
+              "theme": "secondary",
+              "type": "button"
+            }
+          ],
+          "type": "toolbar"
+        },
+        {
+          "columns": [
+            "#",
+            "Step",
+            "Result",
+            "Took"
+          ],
+          "rows": [
+            {
+              "cells": [
+                {
+                  "muted": true,
+                  "text": "1",
+                  "type": "text"
+                },
+                {
+                  "text": "Clippy",
+                  "type": "text"
+                },
+                {
+                  "text": "Passed",
+                  "theme": "success",
+                  "type": "badge"
+                },
+                {
+                  "muted": true,
+                  "text": "1m 8s",
+                  "type": "text"
+                }
+              ]
+            }
+          ],
+          "type": "table"
+        }
+      ],
+      "key": "job:lint",
+      "open": false,
+      "subtitle": "Passed, 1m 20s",
+      "title": "lint",
+      "type": "section"
+    }
+  ],
+  "type": "stack"
+}

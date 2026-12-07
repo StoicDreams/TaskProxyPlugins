@@ -1,0 +1,373 @@
+{
+  "children": [
+    {
+      "buttons": [
+        {
+          "action": {
+            "id": "go",
+            "label": "Runs on 18-build-number",
+            "params": {
+              "branch": "18-build-number",
+              "repo": "lumen-labs/beacon",
+              "to": "actions"
+            }
+          },
+          "theme": "secondary",
+          "type": "button"
+        }
+      ],
+      "changed": {
+        "icon": "magnifying-glass",
+        "id": "runs.search",
+        "label": "Show",
+        "params": {
+          "repo": "lumen-labs/beacon"
+        }
+      },
+      "fields": [
+        {
+          "kind": "text",
+          "label": "Branch",
+          "name": "branch",
+          "placeholder": "Every branch",
+          "value": ""
+        },
+        {
+          "kind": "select",
+          "label": "Workflow",
+          "name": "workflow",
+          "options": [
+            {
+              "label": "Every workflow",
+              "value": ""
+            },
+            {
+              "label": "CI",
+              "value": "101"
+            },
+            {
+              "label": "Release",
+              "value": "102"
+            },
+            {
+              "label": "Docs",
+              "value": "103"
+            }
+          ],
+          "value": ""
+        }
+      ],
+      "inline": true,
+      "submit": {
+        "icon": "refresh",
+        "id": "runs.search",
+        "label": "Refresh",
+        "params": {
+          "repo": "lumen-labs/beacon"
+        }
+      },
+      "type": "form"
+    },
+    {
+      "columns": [
+        "Result",
+        "Workflow",
+        "Run",
+        "Branch",
+        "Event",
+        "Started",
+        "Took"
+      ],
+      "rows": [
+        {
+          "action": {
+            "id": "side",
+            "label": "Open run 8801",
+            "params": {
+              "repo": "lumen-labs/beacon",
+              "run": "8801",
+              "to": "run"
+            }
+          },
+          "cells": [
+            {
+              "text": "Failed",
+              "theme": "danger",
+              "type": "badge"
+            },
+            {
+              "text": "CI",
+              "type": "text"
+            },
+            {
+              "max": 60,
+              "text": "Wait up to 30 seconds for a login #412",
+              "tip": 200,
+              "type": "clip"
+            },
+            {
+              "text": "12-fix-login-timeout",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "pull request",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "1 hour ago",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "6m 2s",
+              "type": "text"
+            }
+          ],
+          "theme": "danger"
+        },
+        {
+          "action": {
+            "id": "side",
+            "label": "Open run 8800",
+            "params": {
+              "repo": "lumen-labs/beacon",
+              "run": "8800",
+              "to": "run"
+            }
+          },
+          "cells": [
+            {
+              "text": "Passed",
+              "theme": "success",
+              "type": "badge"
+            },
+            {
+              "text": "CI",
+              "type": "text"
+            },
+            {
+              "max": 60,
+              "text": "Raise contrast of dialog text in the dark theme #411",
+              "tip": 200,
+              "type": "clip"
+            },
+            {
+              "text": "24-dark-contrast",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "pull request",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "2 hours ago",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "5m 40s",
+              "type": "text"
+            }
+          ]
+        },
+        {
+          "action": {
+            "id": "side",
+            "label": "Open run 8799",
+            "params": {
+              "repo": "lumen-labs/beacon",
+              "run": "8799",
+              "to": "run"
+            }
+          },
+          "cells": [
+            {
+              "text": "Running",
+              "theme": "warning",
+              "type": "badge"
+            },
+            {
+              "text": "Docs",
+              "type": "text"
+            },
+            {
+              "max": 60,
+              "text": "Document the plugin settings #97",
+              "tip": 200,
+              "type": "clip"
+            },
+            {
+              "text": "main",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "push",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "4 minutes ago",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "",
+              "type": "text"
+            }
+          ]
+        },
+        {
+          "action": {
+            "id": "side",
+            "label": "Open run 8790",
+            "params": {
+              "repo": "lumen-labs/beacon",
+              "run": "8790",
+              "to": "run"
+            }
+          },
+          "cells": [
+            {
+              "text": "Passed",
+              "theme": "success",
+              "type": "badge"
+            },
+            {
+              "text": "Release",
+              "type": "text"
+            },
+            {
+              "max": 60,
+              "text": "Release 2.3.1 #23",
+              "tip": 200,
+              "type": "clip"
+            },
+            {
+              "text": "main",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "workflow dispatch",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "3 days ago",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "12m 30s",
+              "type": "text"
+            }
+          ]
+        },
+        {
+          "action": {
+            "id": "side",
+            "label": "Open run 8788",
+            "params": {
+              "repo": "lumen-labs/beacon",
+              "run": "8788",
+              "to": "run"
+            }
+          },
+          "cells": [
+            {
+              "text": "Cancelled",
+              "theme": "secondary",
+              "type": "badge"
+            },
+            {
+              "text": "CI",
+              "type": "text"
+            },
+            {
+              "max": 60,
+              "text": "Retry webhook deliveries #409",
+              "tip": 200,
+              "type": "clip"
+            },
+            {
+              "text": "28-webhook-retry",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "pull request",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "3 days ago",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "1m 10s",
+              "type": "text"
+            }
+          ]
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "children": [
+        {
+          "muted": true,
+          "text": "Page 1 of 1 (5 runs)",
+          "type": "text"
+        }
+      ],
+      "type": "row"
+    },
+    {
+      "level": 3,
+      "text": "Run a workflow",
+      "type": "heading"
+    },
+    {
+      "fields": [
+        {
+          "kind": "select",
+          "label": "Workflow",
+          "name": "workflow",
+          "options": [
+            {
+              "label": "CI",
+              "value": "101"
+            },
+            {
+              "label": "Release",
+              "value": "102"
+            },
+            {
+              "label": "Docs",
+              "value": "103"
+            }
+          ],
+          "required": true,
+          "value": ""
+        }
+      ],
+      "inline": true,
+      "submit": {
+        "icon": "rocket",
+        "id": "dispatch.open",
+        "label": "Choose inputs",
+        "params": {
+          "repo": "lumen-labs/beacon"
+        }
+      },
+      "type": "form"
+    }
+  ],
+  "type": "stack"
+}

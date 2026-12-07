@@ -1,0 +1,103 @@
+{
+  "children": [
+    {
+      "level": 2,
+      "text": "test (ubuntu-latest)",
+      "type": "heading"
+    },
+    {
+      "children": [
+        {
+          "action": {
+            "icon": "arrow",
+            "id": "go",
+            "label": "Back to the run",
+            "params": {
+              "repo": "lumen-labs/beacon",
+              "run": "8801",
+              "to": "run"
+            }
+          },
+          "theme": "secondary",
+          "type": "button"
+        }
+      ],
+      "type": "toolbar"
+    },
+    {
+      "fields": [
+        {
+          "kind": "text",
+          "label": "Search the log",
+          "name": "q",
+          "placeholder": "error",
+          "value": ""
+        }
+      ],
+      "inline": true,
+      "submit": {
+        "icon": "magnifying-glass",
+        "id": "log.search",
+        "label": "Search",
+        "params": {
+          "job": "66001",
+          "repo": "lumen-labs/beacon"
+        }
+      },
+      "type": "form"
+    },
+    {
+      "children": [
+        {
+          "text": "```\nRun cargo test --workspace\ncargo test --workspace\n   Compiling beacon-auth v2.4.0\nrunning 48 tests\ntest session::refreshes_before_expiry ... ok\ntest login::times_out_on_slow_networks ... FAILED\n\n---- login::times_out_on_slow_networks stdout ----\nthread 'login::times_out_on_slow_networks' panicked at crates/auth/src/login.rs:88:9:\nassertion `left == right` failed: the login gave up after 10s\ntest result: FAILED. 47 passed; 1 failed\nError: Process completed with exit code 101.\n```",
+          "type": "markdown"
+        }
+      ],
+      "key": "log:Run cargo test --workspace",
+      "open": true,
+      "subtitle": "failed",
+      "title": "Run cargo test --workspace",
+      "type": "section"
+    },
+    {
+      "children": [
+        {
+          "text": "```\nCurrent runner version: '2.321.0'\nRunner image: ubuntu-24.04\n```",
+          "type": "markdown"
+        }
+      ],
+      "key": "log:Set up job",
+      "open": false,
+      "subtitle": "2 lines",
+      "title": "Set up job",
+      "type": "section"
+    },
+    {
+      "children": [
+        {
+          "text": "```\nRun actions/checkout@v4\nwith:\n  repository: lumen-labs/beacon\nSyncing repository: lumen-labs/beacon\n```",
+          "type": "markdown"
+        }
+      ],
+      "key": "log:Run actions/checkout@v4",
+      "open": false,
+      "subtitle": "4 lines",
+      "title": "Run actions/checkout@v4",
+      "type": "section"
+    },
+    {
+      "children": [
+        {
+          "text": "```\nPost job cleanup.\nCleaning up orphan processes\n```",
+          "type": "markdown"
+        }
+      ],
+      "key": "log:Post job cleanup",
+      "open": false,
+      "subtitle": "2 lines",
+      "title": "Post job cleanup",
+      "type": "section"
+    }
+  ],
+  "type": "stack"
+}

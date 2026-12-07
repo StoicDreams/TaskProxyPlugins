@@ -1,0 +1,394 @@
+{
+  "children": [
+    {
+      "children": [
+        {
+          "level": 2,
+          "text": "#12 Login times out on slow networks",
+          "type": "heading"
+        }
+      ],
+      "type": "row"
+    },
+    {
+      "children": [
+        {
+          "action": {
+            "host": {
+              "type": "openUrl",
+              "url": "https://github.com/lumen-labs/beacon/issues/12"
+            },
+            "icon": "arrow-corner-from-square",
+            "id": "",
+            "label": "Open on GitHub"
+          },
+          "type": "button"
+        },
+        {
+          "action": {
+            "icon": "refresh",
+            "id": "issue.refresh",
+            "label": "Refresh"
+          },
+          "type": "button"
+        },
+        {
+          "action": {
+            "host": {
+              "text": "Fixes #12",
+              "type": "git.commitMessage"
+            },
+            "icon": "code-commit",
+            "id": "",
+            "label": "Fixes #12"
+          },
+          "theme": "secondary",
+          "type": "button"
+        },
+        {
+          "action": {
+            "host": {
+              "key": "issue-edit",
+              "type": "toggle"
+            },
+            "id": "",
+            "label": "Edit"
+          },
+          "theme": "secondary",
+          "type": "button"
+        }
+      ],
+      "type": "toolbar"
+    },
+    {
+      "children": [
+        {
+          "fields": [
+            {
+              "kind": "text",
+              "label": "Title",
+              "name": "title",
+              "required": true,
+              "value": "Login times out on slow networks"
+            },
+            {
+              "kind": "textarea",
+              "label": "Description",
+              "name": "body",
+              "value": "Signing in over a slow connection gives up after 10 seconds, so people on trains or in the field can't log in.\n\n**Steps**\n1. Throttle the network to 3G\n2. Sign in\n\n**Expected:** the login waits up to 30 seconds and shows progress."
+            }
+          ],
+          "submit": {
+            "id": "issue.edit",
+            "label": "Save",
+            "params": {
+              "number": "12",
+              "repo": "lumen-labs/beacon"
+            }
+          },
+          "type": "form"
+        }
+      ],
+      "key": "issue-edit",
+      "open": false,
+      "type": "panel"
+    },
+    {
+      "items": [
+        {
+          "label": "State",
+          "value": {
+            "action": {
+              "id": "issue.state.set",
+              "label": "Open or close the issue",
+              "params": {
+                "current": [],
+                "number": "12",
+                "repo": "lumen-labs/beacon"
+              }
+            },
+            "options": {
+              "id": "issue.state.options",
+              "label": "State",
+              "params": {
+                "current": [],
+                "number": "12",
+                "repo": "lumen-labs/beacon"
+              }
+            },
+            "text": "Open",
+            "theme": "success",
+            "type": "select"
+          }
+        },
+        {
+          "label": "Labels",
+          "value": {
+            "action": {
+              "id": "issue.labels.set",
+              "label": "Add or remove a label",
+              "params": {
+                "current": [
+                  "bug"
+                ],
+                "number": "12",
+                "repo": "lumen-labs/beacon"
+              }
+            },
+            "options": {
+              "id": "issue.labels.options",
+              "label": "Labels",
+              "params": {
+                "current": [
+                  "bug"
+                ],
+                "number": "12",
+                "repo": "lumen-labs/beacon"
+              }
+            },
+            "text": "bug",
+            "type": "select"
+          }
+        },
+        {
+          "label": "Assignees",
+          "value": {
+            "action": {
+              "id": "issue.assignees.set",
+              "label": "Assign or unassign someone",
+              "params": {
+                "current": [
+                  "sam-lee"
+                ],
+                "number": "12",
+                "repo": "lumen-labs/beacon"
+              }
+            },
+            "options": {
+              "id": "issue.assignees.options",
+              "label": "Assignees",
+              "params": {
+                "current": [
+                  "sam-lee"
+                ],
+                "number": "12",
+                "repo": "lumen-labs/beacon"
+              }
+            },
+            "text": "sam-lee",
+            "type": "select"
+          }
+        },
+        {
+          "label": "Milestone",
+          "value": {
+            "action": {
+              "id": "issue.milestone.set",
+              "label": "Set the milestone",
+              "params": {
+                "current": [],
+                "number": "12",
+                "repo": "lumen-labs/beacon"
+              }
+            },
+            "options": {
+              "id": "issue.milestone.options",
+              "label": "Milestone",
+              "params": {
+                "current": [],
+                "number": "12",
+                "repo": "lumen-labs/beacon"
+              }
+            },
+            "text": "2.4",
+            "type": "select"
+          }
+        },
+        {
+          "label": "Opened",
+          "value": {
+            "text": "2 days ago by priya-shah",
+            "type": "text"
+          }
+        }
+      ],
+      "type": "properties"
+    },
+    {
+      "fields": [
+        {
+          "kind": "text",
+          "label": "Branch name",
+          "name": "name",
+          "required": true,
+          "value": "12-login-times-out-on-slow-networks"
+        }
+      ],
+      "inline": true,
+      "submit": {
+        "confirm": "Create this branch from the current branch and switch to it?",
+        "host": {
+          "name": "12-login-times-out-on-slow-networks",
+          "type": "git.createBranch"
+        },
+        "icon": "code-branch",
+        "id": "",
+        "label": "Create branch"
+      },
+      "type": "form"
+    },
+    {
+      "text": "Signing in over a slow connection gives up after 10 seconds, so people on trains or in the field can't log in.\n\n**Steps**\n1. Throttle the network to 3G\n2. Sign in\n\n**Expected:** the login waits up to 30 seconds and shows progress.",
+      "type": "markdown"
+    },
+    {
+      "level": 3,
+      "text": "Comments (3)",
+      "type": "heading"
+    },
+    {
+      "children": [
+        {
+          "strong": true,
+          "text": "priya-shah",
+          "type": "text"
+        },
+        {
+          "muted": true,
+          "text": "1 day ago",
+          "type": "text"
+        }
+      ],
+      "type": "row"
+    },
+    {
+      "text": "Seen it on the train every morning. The spinner just stops.",
+      "type": "markdown"
+    },
+    {
+      "children": [
+        {
+          "strong": true,
+          "text": "morgan-diaz",
+          "type": "text"
+        },
+        {
+          "muted": true,
+          "text": "1 day ago",
+          "type": "text"
+        }
+      ],
+      "type": "row"
+    },
+    {
+      "text": "The timeout is hard-coded in `login.rs`. Should it follow the request timeout setting?",
+      "type": "markdown"
+    },
+    {
+      "children": [
+        {
+          "strong": true,
+          "text": "sam-lee",
+          "type": "text"
+        },
+        {
+          "muted": true,
+          "text": "37 minutes ago",
+          "type": "text"
+        },
+        {
+          "action": {
+            "host": {
+              "key": "comment-9003",
+              "type": "toggle"
+            },
+            "id": "",
+            "label": "Edit"
+          },
+          "theme": "secondary",
+          "type": "button"
+        },
+        {
+          "action": {
+            "confirm": "Delete your comment on #12? This can't be undone.",
+            "id": "comment.delete",
+            "label": "Delete this comment",
+            "params": {
+              "id": "9003",
+              "repo": "lumen-labs/beacon"
+            }
+          },
+          "text": "Delete",
+          "type": "link"
+        }
+      ],
+      "type": "row"
+    },
+    {
+      "text": "Yes. I'll make it 30 seconds by default and read the setting.",
+      "type": "markdown"
+    },
+    {
+      "children": [
+        {
+          "fields": [
+            {
+              "kind": "textarea",
+              "label": "Comment",
+              "name": "body",
+              "placeholder": "Markdown. Type @ to mention someone.",
+              "suggest": {
+                "id": "people.suggest",
+                "label": "Mention someone",
+                "params": {
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "value": "Yes. I'll make it 30 seconds by default and read the setting."
+            }
+          ],
+          "submit": {
+            "id": "comment.edit",
+            "label": "Save",
+            "params": {
+              "id": "9003",
+              "repo": "lumen-labs/beacon"
+            }
+          },
+          "type": "form"
+        }
+      ],
+      "key": "comment-9003",
+      "open": false,
+      "type": "panel"
+    },
+    {
+      "fields": [
+        {
+          "kind": "textarea",
+          "label": "Add a comment",
+          "name": "body",
+          "placeholder": "Markdown. Type @ to mention someone.",
+          "suggest": {
+            "id": "people.suggest",
+            "label": "Mention someone",
+            "params": {
+              "repo": "lumen-labs/beacon"
+            }
+          },
+          "value": ""
+        }
+      ],
+      "submit": {
+        "id": "issue.comment",
+        "label": "Comment",
+        "params": {
+          "number": "12",
+          "repo": "lumen-labs/beacon"
+        }
+      },
+      "type": "form"
+    }
+  ],
+  "type": "stack"
+}

@@ -1,0 +1,585 @@
+{
+  "children": [
+    {
+      "children": [
+        {
+          "text": "Open",
+          "theme": "success",
+          "type": "badge"
+        },
+        {
+          "level": 2,
+          "text": "#31 Wait up to 30 seconds for a login",
+          "type": "heading"
+        }
+      ],
+      "type": "row"
+    },
+    {
+      "muted": true,
+      "text": "sam-lee wants to merge 12-fix-login-timeout into main, opened 6 hours ago.",
+      "type": "text"
+    },
+    {
+      "children": [
+        {
+          "action": {
+            "host": {
+              "type": "openUrl",
+              "url": "https://github.com/lumen-labs/beacon/pull/31"
+            },
+            "icon": "arrow-corner-from-square",
+            "id": "",
+            "label": "Open on GitHub"
+          },
+          "type": "button"
+        },
+        {
+          "action": {
+            "icon": "refresh",
+            "id": "pr.refresh",
+            "label": "Refresh"
+          },
+          "type": "button"
+        }
+      ],
+      "type": "toolbar"
+    },
+    {
+      "children": [
+        {
+          "muted": true,
+          "text": "Required reviews or checks are missing, so GitHub may refuse to merge.",
+          "type": "text"
+        },
+        {
+          "action": {
+            "confirm": "Create a merge commit #31 into main?",
+            "icon": "code-merge",
+            "id": "pr.merge",
+            "label": "Create a merge commit",
+            "params": {
+              "method": "merge",
+              "number": "31",
+              "repo": "lumen-labs/beacon",
+              "sha": "4f2a9c1d8e7b6a5f4e3d2c1b0a9f8e7d6c5b4a39"
+            }
+          },
+          "theme": "primary",
+          "type": "button"
+        },
+        {
+          "action": {
+            "confirm": "Squash and merge #31 into main?",
+            "icon": "code-merge",
+            "id": "pr.merge",
+            "label": "Squash and merge",
+            "params": {
+              "method": "squash",
+              "number": "31",
+              "repo": "lumen-labs/beacon",
+              "sha": "4f2a9c1d8e7b6a5f4e3d2c1b0a9f8e7d6c5b4a39"
+            }
+          },
+          "theme": "primary",
+          "type": "button"
+        }
+      ],
+      "type": "toolbar"
+    },
+    {
+      "children": [
+        {
+          "text": "Logins now wait for the request timeout setting, 30 seconds by default, and show progress while they wait.\n\nFixes #12",
+          "type": "markdown"
+        }
+      ],
+      "key": "pull-description",
+      "open": true,
+      "title": "Description",
+      "type": "section"
+    },
+    {
+      "children": [
+        {
+          "columns": [
+            "Result",
+            "Check",
+            "Took"
+          ],
+          "rows": [
+            {
+              "cells": [
+                {
+                  "text": "Failed",
+                  "theme": "danger",
+                  "type": "badge"
+                },
+                {
+                  "text": "test (ubuntu-latest)",
+                  "type": "text"
+                },
+                {
+                  "muted": true,
+                  "text": "3m 14s",
+                  "type": "text"
+                }
+              ],
+              "theme": "danger"
+            },
+            {
+              "cells": [
+                {
+                  "text": "Passed",
+                  "theme": "success",
+                  "type": "badge"
+                },
+                {
+                  "text": "test (windows-latest)",
+                  "type": "text"
+                },
+                {
+                  "muted": true,
+                  "text": "6m 2s",
+                  "type": "text"
+                }
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "text": "Passed",
+                  "theme": "success",
+                  "type": "badge"
+                },
+                {
+                  "text": "lint",
+                  "type": "text"
+                },
+                {
+                  "muted": true,
+                  "text": "1m 20s",
+                  "type": "text"
+                }
+              ]
+            }
+          ],
+          "type": "table"
+        }
+      ],
+      "key": "pull-checks",
+      "open": true,
+      "subtitle": "2 passing, 1 failing, 3 in all",
+      "title": "Checks",
+      "type": "section"
+    },
+    {
+      "children": [
+        {
+          "muted": true,
+          "text": "Waiting for morgan-diaz.",
+          "type": "text"
+        },
+        {
+          "children": [
+            {
+              "strong": true,
+              "text": "priya-shah",
+              "type": "text"
+            },
+            {
+              "text": "Changes requested",
+              "theme": "danger",
+              "type": "badge"
+            },
+            {
+              "muted": true,
+              "text": "2 hours ago",
+              "type": "text"
+            }
+          ],
+          "type": "row"
+        },
+        {
+          "text": "Nice. One thing: the test still expects the old 10 second limit.",
+          "type": "markdown"
+        },
+        {
+          "fields": [
+            {
+              "kind": "textarea",
+              "label": "Your review",
+              "name": "body",
+              "placeholder": "Markdown. Type @ to mention someone.",
+              "suggest": {
+                "id": "people.suggest",
+                "label": "Mention someone",
+                "params": {
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "value": ""
+            },
+            {
+              "kind": "select",
+              "label": "Review",
+              "name": "event",
+              "options": [
+                {
+                  "label": "Comment",
+                  "value": "COMMENT"
+                },
+                {
+                  "label": "Approve",
+                  "value": "APPROVE"
+                },
+                {
+                  "label": "Request changes",
+                  "value": "REQUEST_CHANGES"
+                }
+              ],
+              "required": true,
+              "value": "COMMENT"
+            }
+          ],
+          "submit": {
+            "confirm": "Submit your review of #31 on GitHub?",
+            "icon": "send",
+            "id": "pr.review",
+            "label": "Submit review",
+            "params": {
+              "number": "31",
+              "repo": "lumen-labs/beacon"
+            }
+          },
+          "type": "form"
+        }
+      ],
+      "key": "pull-reviews",
+      "open": true,
+      "subtitle": "0 approved, 1 asked for changes",
+      "title": "Reviews",
+      "type": "section"
+    },
+    {
+      "children": [
+        {
+          "columns": [
+            "Commit",
+            "Message",
+            "Author",
+            "When"
+          ],
+          "rows": [
+            {
+              "cells": [
+                {
+                  "text": "a1b2c3d",
+                  "type": "text"
+                },
+                {
+                  "max": 60,
+                  "text": "Read the login timeout from the settings",
+                  "tip": 200,
+                  "type": "clip"
+                },
+                {
+                  "text": "sam-lee",
+                  "type": "text"
+                },
+                {
+                  "muted": true,
+                  "text": "6 hours ago",
+                  "type": "text"
+                }
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "text": "f6e5d4c",
+                  "type": "text"
+                },
+                {
+                  "max": 60,
+                  "text": "Show progress while a login waits",
+                  "tip": 200,
+                  "type": "clip"
+                },
+                {
+                  "text": "sam-lee",
+                  "type": "text"
+                },
+                {
+                  "muted": true,
+                  "text": "6 hours ago",
+                  "type": "text"
+                }
+              ]
+            }
+          ],
+          "type": "table"
+        }
+      ],
+      "key": "pull-commits",
+      "open": false,
+      "subtitle": "2",
+      "title": "Commits",
+      "type": "section"
+    },
+    {
+      "level": 3,
+      "text": "Files changed (2)",
+      "type": "heading"
+    },
+    {
+      "children": [
+        {
+          "text": "```diff\n@@ -80,12 +80,14 @@ impl Login {\n     pub fn start(&self, account: &Account) -> Result<Session> {\n-        let timeout = Duration::from_secs(10);\n+        let timeout = self.settings.request_timeout().unwrap_or(DEFAULT_TIMEOUT);\n```",
+          "type": "markdown"
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "strong": true,
+                  "text": "priya-shah",
+                  "type": "text"
+                },
+                {
+                  "muted": true,
+                  "text": "2 hours ago",
+                  "type": "text"
+                }
+              ],
+              "type": "row"
+            },
+            {
+              "text": "Should a timeout of 0 mean wait forever? Today it would fail at once.",
+              "type": "markdown"
+            },
+            {
+              "children": [
+                {
+                  "strong": true,
+                  "text": "sam-lee",
+                  "type": "text"
+                },
+                {
+                  "muted": true,
+                  "text": "2 hours ago",
+                  "type": "text"
+                }
+              ],
+              "type": "row"
+            },
+            {
+              "text": "Good catch. I'll treat 0 as the default.",
+              "type": "markdown"
+            },
+            {
+              "buttons": [
+                {
+                  "action": {
+                    "icon": "check",
+                    "id": "thread.resolve",
+                    "label": "Resolve",
+                    "params": {
+                      "repo": "lumen-labs/beacon",
+                      "thread": "PRRT_demo1"
+                    }
+                  },
+                  "theme": "secondary",
+                  "type": "button"
+                }
+              ],
+              "fields": [
+                {
+                  "kind": "textarea",
+                  "label": "Reply",
+                  "name": "body",
+                  "placeholder": "Markdown. Type @ to mention someone.",
+                  "suggest": {
+                    "id": "people.suggest",
+                    "label": "Mention someone",
+                    "params": {
+                      "repo": "lumen-labs/beacon"
+                    }
+                  },
+                  "value": ""
+                }
+              ],
+              "submit": {
+                "icon": "reply",
+                "id": "thread.reply",
+                "label": "Reply",
+                "params": {
+                  "comment": "7001",
+                  "number": "31",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "type": "form"
+            }
+          ],
+          "key": "thread:PRRT_demo1",
+          "open": true,
+          "subtitle": "2 comments",
+          "title": "Line 81 · priya-shah",
+          "type": "section"
+        },
+        {
+          "text": "```diff\n         let started = Instant::now();\n         loop {\n             match self.client.poll(account) {\n                 Ok(session) => return Ok(session),\n                 Err(Error::Pending) if started.elapsed() < timeout => {\n+                    self.progress.tick();\n```",
+          "type": "markdown"
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "strong": true,
+                  "text": "morgan-diaz",
+                  "type": "text"
+                },
+                {
+                  "muted": true,
+                  "text": "3 hours ago",
+                  "type": "text"
+                }
+              ],
+              "type": "row"
+            },
+            {
+              "text": "Nice touch with the progress tick.",
+              "type": "markdown"
+            },
+            {
+              "buttons": [
+                {
+                  "action": {
+                    "icon": "undo",
+                    "id": "thread.unresolve",
+                    "label": "Unresolve",
+                    "params": {
+                      "repo": "lumen-labs/beacon",
+                      "thread": "PRRT_demo2"
+                    }
+                  },
+                  "theme": "secondary",
+                  "type": "button"
+                }
+              ],
+              "fields": [
+                {
+                  "kind": "textarea",
+                  "label": "Reply",
+                  "name": "body",
+                  "placeholder": "Markdown. Type @ to mention someone.",
+                  "suggest": {
+                    "id": "people.suggest",
+                    "label": "Mention someone",
+                    "params": {
+                      "repo": "lumen-labs/beacon"
+                    }
+                  },
+                  "value": ""
+                }
+              ],
+              "submit": {
+                "icon": "reply",
+                "id": "thread.reply",
+                "label": "Reply",
+                "params": {
+                  "comment": "7003",
+                  "number": "31",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "type": "form"
+            }
+          ],
+          "key": "thread:PRRT_demo2",
+          "open": false,
+          "subtitle": "1 comment, resolved",
+          "title": "Line 87 · morgan-diaz",
+          "type": "section"
+        },
+        {
+          "text": "```diff\n                     std::thread::sleep(POLL_INTERVAL);\n                 }\n                 Err(error) => return Err(error),\n             }\n```",
+          "type": "markdown"
+        }
+      ],
+      "key": "file:crates/auth/src/login.rs",
+      "open": true,
+      "subtitle": "modified, +2 −1, 1 thread open",
+      "title": "crates/auth/src/login.rs",
+      "type": "section"
+    },
+    {
+      "children": [
+        {
+          "text": "```diff\n@@ -12,6 +12,12 @@ pub struct Settings {\n+pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);\n+\n+impl Settings {\n+    pub fn request_timeout(&self) -> Option<Duration> {\n+        self.request_timeout_secs.map(Duration::from_secs)\n+    }\n```",
+          "type": "markdown"
+        }
+      ],
+      "key": "file:crates/auth/src/settings.rs",
+      "open": false,
+      "subtitle": "modified, +6 −0",
+      "title": "crates/auth/src/settings.rs",
+      "type": "section"
+    },
+    {
+      "level": 3,
+      "text": "Comments (1)",
+      "type": "heading"
+    },
+    {
+      "children": [
+        {
+          "strong": true,
+          "text": "morgan-diaz",
+          "type": "text"
+        },
+        {
+          "muted": true,
+          "text": "4 hours ago",
+          "type": "text"
+        }
+      ],
+      "type": "row"
+    },
+    {
+      "text": "I'll look at it after lunch.",
+      "type": "markdown"
+    },
+    {
+      "fields": [
+        {
+          "kind": "textarea",
+          "label": "Add a comment",
+          "name": "body",
+          "placeholder": "Markdown. Type @ to mention someone.",
+          "suggest": {
+            "id": "people.suggest",
+            "label": "Mention someone",
+            "params": {
+              "repo": "lumen-labs/beacon"
+            }
+          },
+          "value": ""
+        }
+      ],
+      "submit": {
+        "id": "issue.comment",
+        "label": "Comment",
+        "params": {
+          "number": "31",
+          "repo": "lumen-labs/beacon"
+        }
+      },
+      "type": "form"
+    }
+  ],
+  "type": "stack"
+}

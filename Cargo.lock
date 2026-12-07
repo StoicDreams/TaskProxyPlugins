@@ -319,8 +319,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "taskproxy-github"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "taskproxy-plugin-sdk",
+]
+
+[[package]]
 name = "taskproxy-jira"
-version = "0.1.15"
+version = "0.1.16"
 dependencies = [
  "serde",
  "serde_json",

@@ -37,7 +37,7 @@ A host or plugin always ignores fields it does not know, which is what lets patc
 
 Each side records the spec versions it supports, and they match on a line both support.
 
-- **Task Proxy** supports a list of lines, and for each one names the newest patch it implements. It lists them in `SPEC_VERSIONS` in `src-tauri/src/plugins/spec.rs`, and each release's list is in the table below and in its `Docs/Plugins.md`.
+- **Task Proxy** supports a list of lines, and for each one names the newest patch it implements. It lists them in `SPEC_VERSIONS` in `services/src/plugins/spec.rs`, and each release's list is in the table below and in its `Docs/Plugins.md`.
 - **A plugin version** lists the lines it supports in its `plugin.json` as `spec`, naming for each the lowest patch it needs, such as `"spec": ["0.1.0"]`. A plugin that uses a host call added in 0.1.1 lists `0.1.1`. Listing the lowest patch, not the newest, lets the plugin run in older Task Proxy releases.
 - **They match** on a line both list when Task Proxy's patch is at least the plugin's. With more than one line in common, Task Proxy uses the newest. A plugin learns which version it was given from the `hostInfo` host call (0.1.1).
 - **No match:** Task Proxy refuses to install or run the plugin, and says which side to update. A plugin that needs a newer patch or line asks the user to update Task Proxy. A plugin whose lines Task Proxy no longer supports asks for a newer plugin version.
@@ -64,7 +64,7 @@ Those releases also do not check `spec`, so they run a plugin that lists `0.1.1`
 | 0.1.1 | Released | The `hostInfo` host call. The manifest's `spec` list, and the catalog's `spec` and `versions`. |
 | 0.1.2 | Released | The `reorder` node, for items the user drags into order, and forms' `inline`, for fields and buttons in one row. |
 | 0.1.3 | Released | Images in markdown, from data URIs, and HTTP answers as base64 to download them. A switch between rendered and raw markdown. Properties that switch to an editor when their label is clicked. Forms that fill a host action's fields, such as a branch's name. |
-| 0.1.4 | Draft | Processes, for the Task Manager plugin: the `processes` permission, the `processes` host call, and the `process.stop` and `process.kill` host actions. Themes for table rows and `clip` text, `navigate`'s `side` and `cover`, results' `cover`, forms' `changed`, and buttons' `on`, which draws a switch. |
+| 0.1.4 | Draft | For the GitHub plugin: the project's repos and remotes (`gitRemotes`), a line added to the commit message (`git.commitMessage`), drafts from the user's AI (`aiWrite`), HTTP redirects followed, notes beside a file in the Git Controller (`gitFileNotes`), and pages opened from selected text (`fromText`). Themes for table rows and `clip` text, `navigate`'s `side` and `cover`, results' `cover`, forms' `changed`, and buttons' `on`, which draws a switch. |
 
 ## Task Proxy releases
 
@@ -85,6 +85,7 @@ Each plugin version records the spec versions it supports in its `plugin.json`, 
 |---|---|---|
 | Jira | 0.1.0 to 0.1.2 | 0.1.0, as `apiVersion: 1` |
 | Jira | 0.1.3 and later | 0.1.0, with drag and drop in its column editor where Task Proxy supports 0.1.2, and description images, editable View fields, and editable branch names where it supports 0.1.3 |
+| GitHub | 0.1.0 and later | 0.1.4: the project's remotes, `Fixes #N` lines in the commit message, AI drafts, job logs through redirects, review comments beside a file's diff, and New issue from selected text |
 
 Add a row when a plugin changes the spec versions it supports.
 

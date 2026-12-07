@@ -33,6 +33,19 @@ pub struct BranchInfoRequest {
     pub branch: String,
 }
 
+/// Asks for notes about a file shown in the Git Controller (the `gitFileNotes` contribution, since spec 0.1.4).
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct FileNotesRequest {
+    /// The repo's folder relative to the project, `""` for the project's own.
+    #[serde(default)]
+    pub repo: String,
+    #[serde(default)]
+    pub branch: Option<String>,
+    /// The file's path in the repo, with `/` between folders.
+    pub path: String,
+}
+
 /// What an action does next. Leave everything empty to change nothing.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -242,6 +255,10 @@ pub enum HostAction {
     /// Shows or hides the `Panel` with this key, on the page or in its dialog.
     #[serde(rename = "toggle")]
     Toggle { key: String },
+    /// Adds a line to the commit message being written for the selected repo, such as `Fixes #12`, unless it is
+    /// already there. Since spec 0.1.4, with the `commitMessage` git permission.
+    #[serde(rename = "git.commitMessage")]
+    GitCommitMessage { text: String },
 }
 
 #[cfg(test)]
@@ -282,6 +299,13 @@ mod tests {
             })
             .unwrap(),
             json!({ "type": "git.createBranch", "name": "P-1-fix" })
+        );
+        assert_eq!(
+            serde_json::to_value(HostAction::GitCommitMessage {
+                text: "Fixes #12".into()
+            })
+            .unwrap(),
+            json!({ "type": "git.commitMessage", "text": "Fixes #12" })
         );
     }
 }

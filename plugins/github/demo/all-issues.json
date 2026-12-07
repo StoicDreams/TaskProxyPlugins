@@ -1,0 +1,999 @@
+{
+  "children": [
+    {
+      "buttons": [
+        {
+          "action": {
+            "host": {
+              "key": "issues-save",
+              "type": "toggle"
+            },
+            "id": "",
+            "label": "Save search"
+          },
+          "theme": "secondary",
+          "type": "button"
+        }
+      ],
+      "changed": {
+        "icon": "magnifying-glass",
+        "id": "issues.search",
+        "label": "Search",
+        "params": {
+          "repo": "lumen-labs/beacon"
+        }
+      },
+      "children": [
+        {
+          "children": [
+            {
+              "fields": [
+                {
+                  "kind": "text",
+                  "label": "Save this search as",
+                  "name": "name",
+                  "placeholder": "Bugs for the next release",
+                  "required": true,
+                  "value": null
+                }
+              ],
+              "inline": true,
+              "submit": {
+                "icon": "save",
+                "id": "issues.save",
+                "label": "Save search",
+                "params": {
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "type": "form"
+            }
+          ],
+          "key": "issues-save",
+          "open": false,
+          "type": "panel"
+        }
+      ],
+      "fields": [
+        {
+          "kind": "text",
+          "label": "Search",
+          "name": "q",
+          "placeholder": "Words in the title or description",
+          "value": ""
+        },
+        {
+          "kind": "select",
+          "label": "State",
+          "name": "state",
+          "options": [
+            {
+              "label": "Open",
+              "value": "open"
+            },
+            {
+              "label": "Closed",
+              "value": "closed"
+            },
+            {
+              "label": "Open and closed",
+              "value": "all"
+            }
+          ],
+          "value": "open"
+        },
+        {
+          "kind": "multiselect",
+          "label": "Labels",
+          "name": "labels",
+          "options": [
+            {
+              "label": "bug",
+              "value": "bug"
+            },
+            {
+              "label": "enhancement",
+              "value": "enhancement"
+            },
+            {
+              "label": "docs",
+              "value": "docs"
+            },
+            {
+              "label": "good first issue",
+              "value": "good first issue"
+            },
+            {
+              "label": "performance",
+              "value": "performance"
+            }
+          ],
+          "value": []
+        },
+        {
+          "kind": "select",
+          "label": "Assignee",
+          "name": "assignee",
+          "options": [
+            {
+              "label": "Anyone",
+              "value": ""
+            },
+            {
+              "label": "Nobody",
+              "value": "none"
+            },
+            {
+              "label": "sam-lee (you)",
+              "value": "sam-lee"
+            },
+            {
+              "label": "morgan-diaz",
+              "value": "morgan-diaz"
+            },
+            {
+              "label": "pat-quinn",
+              "value": "pat-quinn"
+            },
+            {
+              "label": "priya-shah",
+              "value": "priya-shah"
+            }
+          ],
+          "value": ""
+        },
+        {
+          "kind": "select",
+          "label": "Milestone",
+          "name": "milestone",
+          "options": [
+            {
+              "label": "Any",
+              "value": ""
+            },
+            {
+              "label": "No milestone",
+              "value": "none"
+            },
+            {
+              "label": "2.4",
+              "value": "3"
+            },
+            {
+              "label": "2.5",
+              "value": "4"
+            }
+          ],
+          "value": ""
+        }
+      ],
+      "inline": true,
+      "submit": {
+        "icon": "refresh",
+        "id": "issues.search",
+        "label": "Refresh",
+        "params": {
+          "repo": "lumen-labs/beacon"
+        }
+      },
+      "type": "form"
+    },
+    {
+      "children": [
+        {
+          "action": {
+            "id": "go",
+            "label": "Clear the search",
+            "params": {
+              "repo": "lumen-labs/beacon",
+              "to": "all-issues"
+            }
+          },
+          "text": "All open issues",
+          "type": "link"
+        }
+      ],
+      "type": "row"
+    },
+    {
+      "columns": [
+        "#",
+        "Title",
+        "Labels",
+        "Assignees",
+        "Milestone",
+        "State",
+        "Comments",
+        "Updated"
+      ],
+      "rows": [
+        {
+          "action": {
+            "id": "side",
+            "label": "Open #12",
+            "params": {
+              "number": "12",
+              "repo": "lumen-labs/beacon",
+              "to": "issue"
+            }
+          },
+          "cells": [
+            {
+              "text": "#12",
+              "type": "text"
+            },
+            {
+              "max": 70,
+              "text": "Login times out on slow networks",
+              "tip": 200,
+              "type": "clip"
+            },
+            {
+              "action": {
+                "id": "issue.labels.set",
+                "label": "Add or remove a label",
+                "params": {
+                  "current": [
+                    "bug"
+                  ],
+                  "number": "12",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.labels.options",
+                "label": "Labels",
+                "params": {
+                  "current": [
+                    "bug"
+                  ],
+                  "number": "12",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "bug",
+              "type": "select"
+            },
+            {
+              "action": {
+                "id": "issue.assignees.set",
+                "label": "Assign or unassign someone",
+                "params": {
+                  "current": [
+                    "sam-lee"
+                  ],
+                  "number": "12",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.assignees.options",
+                "label": "Assignees",
+                "params": {
+                  "current": [
+                    "sam-lee"
+                  ],
+                  "number": "12",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "sam-lee",
+              "type": "select"
+            },
+            {
+              "action": {
+                "id": "issue.milestone.set",
+                "label": "Set the milestone",
+                "params": {
+                  "current": [],
+                  "number": "12",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.milestone.options",
+                "label": "Milestone",
+                "params": {
+                  "current": [],
+                  "number": "12",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "2.4",
+              "type": "select"
+            },
+            {
+              "action": {
+                "id": "issue.state.set",
+                "label": "Open or close the issue",
+                "params": {
+                  "current": [],
+                  "number": "12",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.state.options",
+                "label": "State",
+                "params": {
+                  "current": [],
+                  "number": "12",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "Open",
+              "theme": "success",
+              "type": "select"
+            },
+            {
+              "text": "3",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "37 minutes ago",
+              "type": "text"
+            }
+          ]
+        },
+        {
+          "action": {
+            "id": "side",
+            "label": "Open #24",
+            "params": {
+              "number": "24",
+              "repo": "lumen-labs/beacon",
+              "to": "issue"
+            }
+          },
+          "cells": [
+            {
+              "text": "#24",
+              "type": "text"
+            },
+            {
+              "max": 70,
+              "text": "Dark theme loses contrast in the settings dialog",
+              "tip": 200,
+              "type": "clip"
+            },
+            {
+              "action": {
+                "id": "issue.labels.set",
+                "label": "Add or remove a label",
+                "params": {
+                  "current": [
+                    "bug"
+                  ],
+                  "number": "24",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.labels.options",
+                "label": "Labels",
+                "params": {
+                  "current": [
+                    "bug"
+                  ],
+                  "number": "24",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "bug",
+              "type": "select"
+            },
+            {
+              "action": {
+                "id": "issue.assignees.set",
+                "label": "Assign or unassign someone",
+                "params": {
+                  "current": [
+                    "priya-shah"
+                  ],
+                  "number": "24",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.assignees.options",
+                "label": "Assignees",
+                "params": {
+                  "current": [
+                    "priya-shah"
+                  ],
+                  "number": "24",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "priya-shah",
+              "type": "select"
+            },
+            {
+              "action": {
+                "id": "issue.milestone.set",
+                "label": "Set the milestone",
+                "params": {
+                  "current": [],
+                  "number": "24",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.milestone.options",
+                "label": "Milestone",
+                "params": {
+                  "current": [],
+                  "number": "24",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "2.4",
+              "type": "select"
+            },
+            {
+              "action": {
+                "id": "issue.state.set",
+                "label": "Open or close the issue",
+                "params": {
+                  "current": [],
+                  "number": "24",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.state.options",
+                "label": "State",
+                "params": {
+                  "current": [],
+                  "number": "24",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "Open",
+              "theme": "success",
+              "type": "select"
+            },
+            {
+              "text": "5",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "3 hours ago",
+              "type": "text"
+            }
+          ]
+        },
+        {
+          "action": {
+            "id": "side",
+            "label": "Open #18",
+            "params": {
+              "number": "18",
+              "repo": "lumen-labs/beacon",
+              "to": "issue"
+            }
+          },
+          "cells": [
+            {
+              "text": "#18",
+              "type": "text"
+            },
+            {
+              "max": 70,
+              "text": "Show the build number in the About page",
+              "tip": 200,
+              "type": "clip"
+            },
+            {
+              "action": {
+                "id": "issue.labels.set",
+                "label": "Add or remove a label",
+                "params": {
+                  "current": [
+                    "enhancement",
+                    "good first issue"
+                  ],
+                  "number": "18",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.labels.options",
+                "label": "Labels",
+                "params": {
+                  "current": [
+                    "enhancement",
+                    "good first issue"
+                  ],
+                  "number": "18",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "enhancement, good first issue",
+              "type": "select"
+            },
+            {
+              "action": {
+                "id": "issue.assignees.set",
+                "label": "Assign or unassign someone",
+                "params": {
+                  "current": [
+                    "sam-lee"
+                  ],
+                  "number": "18",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.assignees.options",
+                "label": "Assignees",
+                "params": {
+                  "current": [
+                    "sam-lee"
+                  ],
+                  "number": "18",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "sam-lee",
+              "type": "select"
+            },
+            {
+              "action": {
+                "id": "issue.milestone.set",
+                "label": "Set the milestone",
+                "params": {
+                  "current": [],
+                  "number": "18",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.milestone.options",
+                "label": "Milestone",
+                "params": {
+                  "current": [],
+                  "number": "18",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "No milestone",
+              "type": "select"
+            },
+            {
+              "action": {
+                "id": "issue.state.set",
+                "label": "Open or close the issue",
+                "params": {
+                  "current": [],
+                  "number": "18",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.state.options",
+                "label": "State",
+                "params": {
+                  "current": [],
+                  "number": "18",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "Open",
+              "theme": "success",
+              "type": "select"
+            },
+            {
+              "text": "",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "7 hours ago",
+              "type": "text"
+            }
+          ]
+        },
+        {
+          "action": {
+            "id": "side",
+            "label": "Open #21",
+            "params": {
+              "number": "21",
+              "repo": "lumen-labs/beacon",
+              "to": "issue"
+            }
+          },
+          "cells": [
+            {
+              "text": "#21",
+              "type": "text"
+            },
+            {
+              "max": 70,
+              "text": "Cache avatars between sessions",
+              "tip": 200,
+              "type": "clip"
+            },
+            {
+              "action": {
+                "id": "issue.labels.set",
+                "label": "Add or remove a label",
+                "params": {
+                  "current": [
+                    "performance"
+                  ],
+                  "number": "21",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.labels.options",
+                "label": "Labels",
+                "params": {
+                  "current": [
+                    "performance"
+                  ],
+                  "number": "21",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "performance",
+              "type": "select"
+            },
+            {
+              "action": {
+                "id": "issue.assignees.set",
+                "label": "Assign or unassign someone",
+                "params": {
+                  "current": [
+                    "sam-lee",
+                    "pat-quinn"
+                  ],
+                  "number": "21",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.assignees.options",
+                "label": "Assignees",
+                "params": {
+                  "current": [
+                    "sam-lee",
+                    "pat-quinn"
+                  ],
+                  "number": "21",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "sam-lee, pat-quinn",
+              "type": "select"
+            },
+            {
+              "action": {
+                "id": "issue.milestone.set",
+                "label": "Set the milestone",
+                "params": {
+                  "current": [],
+                  "number": "21",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.milestone.options",
+                "label": "Milestone",
+                "params": {
+                  "current": [],
+                  "number": "21",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "2.5",
+              "type": "select"
+            },
+            {
+              "action": {
+                "id": "issue.state.set",
+                "label": "Open or close the issue",
+                "params": {
+                  "current": [],
+                  "number": "21",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.state.options",
+                "label": "State",
+                "params": {
+                  "current": [],
+                  "number": "21",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "Open",
+              "theme": "success",
+              "type": "select"
+            },
+            {
+              "text": "1",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "23 hours ago",
+              "type": "text"
+            }
+          ]
+        },
+        {
+          "action": {
+            "id": "side",
+            "label": "Open #25",
+            "params": {
+              "number": "25",
+              "repo": "lumen-labs/beacon",
+              "to": "issue"
+            }
+          },
+          "cells": [
+            {
+              "text": "#25",
+              "type": "text"
+            },
+            {
+              "max": 70,
+              "text": "Document the plugin settings",
+              "tip": 200,
+              "type": "clip"
+            },
+            {
+              "action": {
+                "id": "issue.labels.set",
+                "label": "Add or remove a label",
+                "params": {
+                  "current": [
+                    "docs"
+                  ],
+                  "number": "25",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.labels.options",
+                "label": "Labels",
+                "params": {
+                  "current": [
+                    "docs"
+                  ],
+                  "number": "25",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "docs",
+              "type": "select"
+            },
+            {
+              "action": {
+                "id": "issue.assignees.set",
+                "label": "Assign or unassign someone",
+                "params": {
+                  "current": [],
+                  "number": "25",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.assignees.options",
+                "label": "Assignees",
+                "params": {
+                  "current": [],
+                  "number": "25",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "Nobody",
+              "type": "select"
+            },
+            {
+              "action": {
+                "id": "issue.milestone.set",
+                "label": "Set the milestone",
+                "params": {
+                  "current": [],
+                  "number": "25",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.milestone.options",
+                "label": "Milestone",
+                "params": {
+                  "current": [],
+                  "number": "25",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "No milestone",
+              "type": "select"
+            },
+            {
+              "action": {
+                "id": "issue.state.set",
+                "label": "Open or close the issue",
+                "params": {
+                  "current": [],
+                  "number": "25",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.state.options",
+                "label": "State",
+                "params": {
+                  "current": [],
+                  "number": "25",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "Open",
+              "theme": "success",
+              "type": "select"
+            },
+            {
+              "text": "",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "1 day ago",
+              "type": "text"
+            }
+          ]
+        },
+        {
+          "action": {
+            "id": "side",
+            "label": "Open #27",
+            "params": {
+              "number": "27",
+              "repo": "lumen-labs/beacon",
+              "to": "issue"
+            }
+          },
+          "cells": [
+            {
+              "text": "#27",
+              "type": "text"
+            },
+            {
+              "max": 70,
+              "text": "Retry webhook deliveries with backoff",
+              "tip": 200,
+              "type": "clip"
+            },
+            {
+              "action": {
+                "id": "issue.labels.set",
+                "label": "Add or remove a label",
+                "params": {
+                  "current": [
+                    "enhancement"
+                  ],
+                  "number": "27",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.labels.options",
+                "label": "Labels",
+                "params": {
+                  "current": [
+                    "enhancement"
+                  ],
+                  "number": "27",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "enhancement",
+              "type": "select"
+            },
+            {
+              "action": {
+                "id": "issue.assignees.set",
+                "label": "Assign or unassign someone",
+                "params": {
+                  "current": [
+                    "morgan-diaz"
+                  ],
+                  "number": "27",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.assignees.options",
+                "label": "Assignees",
+                "params": {
+                  "current": [
+                    "morgan-diaz"
+                  ],
+                  "number": "27",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "morgan-diaz",
+              "type": "select"
+            },
+            {
+              "action": {
+                "id": "issue.milestone.set",
+                "label": "Set the milestone",
+                "params": {
+                  "current": [],
+                  "number": "27",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.milestone.options",
+                "label": "Milestone",
+                "params": {
+                  "current": [],
+                  "number": "27",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "2.5",
+              "type": "select"
+            },
+            {
+              "action": {
+                "id": "issue.state.set",
+                "label": "Open or close the issue",
+                "params": {
+                  "current": [],
+                  "number": "27",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "options": {
+                "id": "issue.state.options",
+                "label": "State",
+                "params": {
+                  "current": [],
+                  "number": "27",
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "text": "Open",
+              "theme": "success",
+              "type": "select"
+            },
+            {
+              "text": "2",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "2 days ago",
+              "type": "text"
+            }
+          ]
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "children": [
+        {
+          "muted": true,
+          "text": "Page 1",
+          "type": "text"
+        }
+      ],
+      "type": "row"
+    }
+  ],
+  "type": "stack"
+}

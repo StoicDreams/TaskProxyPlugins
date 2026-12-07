@@ -20,6 +20,10 @@ pub struct HttpRequest {
     /// spec 0.1.3: older hosts answer with text, which corrupts them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub encoding: Option<String>,
+    /// `follow` follows a `GET`'s redirects, sending the headers only to the host named here. Since spec 0.1.4:
+    /// older hosts answer with the redirect itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub redirect: Option<String>,
 }
 
 impl HttpRequest {
@@ -39,6 +43,12 @@ impl HttpRequest {
     /// Asks for the response body as base64, for a file that is not text.
     pub fn base64(mut self) -> Self {
         self.encoding = Some("base64".into());
+        self
+    }
+
+    /// Follows the redirects of a `GET`, as to a download's stored address. Since spec 0.1.4.
+    pub fn follow_redirects(mut self) -> Self {
+        self.redirect = Some("follow".into());
         self
     }
 
@@ -117,6 +127,29 @@ pub fn host_supports(host: &dyn Host, version: &str) -> bool {
     }
 }
 
+/// One of the open project's repos, as `Host::git_remotes` lists them. Since spec 0.1.4.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct GitRepo {
+    /// The repo's folder relative to the project, `""` for the project's own.
+    pub repo: String,
+    /// It is the repo selected in the Git Controller.
+    #[serde(default)]
+    pub selected: bool,
+    #[serde(default)]
+    pub branch: Option<String>,
+    #[serde(default)]
+    pub remotes: Vec<GitRemote>,
+}
+
+/// A repo's remote, its URL without a user name or password.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct GitRemote {
+    pub name: String,
+    pub url: String,
+}
+
 /// Everything a plugin can ask of Task Proxy.
 pub trait Host {
     /// A variable the manifest declares, from the page, then the project, then global scope.
@@ -139,6 +172,19 @@ pub trait Host {
     /// Proxy 0.1.121 and earlier answer with an error, which means spec 0.1.0.
     fn host_info(&self) -> Result<HostInfo> {
         Err(Error::new("This host does not report its details."))
+    }
+    /// The open project's repos and their remotes. Since spec 0.1.4, with the `remotes` git permission.
+    fn git_remotes(&self) -> Result<Vec<GitRepo>> {
+        Err(Error::new(
+            "This version of Task Proxy can't list the project's repos. Update Task Proxy.",
+        ))
+    }
+    /// Asks the AI model the user chose for plugins to follow `instructions` with `text`, and answers what it
+    /// wrote, a draft to show the user. Since spec 0.1.4, with the `ai` permission.
+    fn ai_write(&self, _instructions: &str, _text: &str) -> Result<String> {
+        Err(Error::new(
+            "This version of Task Proxy can't write with AI for plugins. Update Task Proxy.",
+        ))
     }
 }
 
@@ -170,6 +216,13 @@ pub enum HostRequest {
     },
     /// Since spec 0.1.1.
     HostInfo,
+    /// Since spec 0.1.4.
+    GitRemotes,
+    /// Since spec 0.1.4.
+    AiWrite {
+        instructions: String,
+        text: String,
+    },
 }
 
 /// Turns a host's `{"ok": ...}` or `{"error": "..."}` answer into a result.
@@ -253,6 +306,15 @@ impl Host for TaskProxy {
     fn host_info(&self) -> Result<HostInfo> {
         self.call(HostRequest::HostInfo)
     }
+    fn git_remotes(&self) -> Result<Vec<GitRepo>> {
+        self.call(HostRequest::GitRemotes)
+    }
+    fn ai_write(&self, instructions: &str, text: &str) -> Result<String> {
+        self.call(HostRequest::AiWrite {
+            instructions: instructions.into(),
+            text: text.into(),
+        })
+    }
 }
 
 #[cfg(test)]
@@ -276,6 +338,25 @@ mod tests {
         assert_eq!(
             serde_json::to_value(HostRequest::HostInfo).unwrap(),
             json!({ "op": "hostInfo" })
+        );
+        assert_eq!(
+            serde_json::to_value(HostRequest::GitRemotes).unwrap(),
+            json!({ "op": "gitRemotes" })
+        );
+        assert_eq!(
+            serde_json::to_value(HostRequest::AiWrite {
+                instructions: "Describe it".into(),
+                text: "diff".into()
+            })
+            .unwrap(),
+            json!({ "op": "aiWrite", "instructions": "Describe it", "text": "diff" })
+        );
+        assert_eq!(
+            serde_json::to_value(
+                HttpRequest::new("GET", "https://api.github.com/logs").follow_redirects()
+            )
+            .unwrap()["redirect"],
+            "follow"
         );
         let http = HostRequest::Http {
             request: HttpRequest::new("POST", "https://x.atlassian.net/a").json(&json!({ "a": 1 })),

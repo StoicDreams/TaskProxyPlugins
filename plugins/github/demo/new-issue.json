@@ -1,0 +1,116 @@
+{
+  "children": [
+    {
+      "muted": true,
+      "text": "A new issue in lumen-labs/beacon.",
+      "type": "text"
+    },
+    {
+      "fields": [
+        {
+          "kind": "text",
+          "label": "Title",
+          "name": "title",
+          "required": true,
+          "value": ""
+        },
+        {
+          "kind": "textarea",
+          "label": "Description",
+          "name": "body",
+          "placeholder": "Markdown. Type @ to mention someone.",
+          "suggest": {
+            "id": "people.suggest",
+            "label": "Mention someone",
+            "params": {
+              "repo": "lumen-labs/beacon"
+            }
+          },
+          "value": "```\ntest login::times_out_on_slow_networks ... FAILED\nthread 'login::times_out_on_slow_networks' panicked at crates/auth/src/login.rs:88:9:\nassertion `left == right` failed: the login gave up after 10s\n```\n\n"
+        },
+        {
+          "kind": "multiselect",
+          "label": "Labels",
+          "name": "labels",
+          "options": [
+            {
+              "label": "bug",
+              "value": "bug"
+            },
+            {
+              "label": "enhancement",
+              "value": "enhancement"
+            },
+            {
+              "label": "docs",
+              "value": "docs"
+            },
+            {
+              "label": "good first issue",
+              "value": "good first issue"
+            },
+            {
+              "label": "performance",
+              "value": "performance"
+            }
+          ],
+          "value": []
+        },
+        {
+          "kind": "multiselect",
+          "label": "Assignees",
+          "name": "assignees",
+          "options": [
+            {
+              "label": "sam-lee (you)",
+              "value": "sam-lee"
+            },
+            {
+              "label": "morgan-diaz",
+              "value": "morgan-diaz"
+            },
+            {
+              "label": "pat-quinn",
+              "value": "pat-quinn"
+            },
+            {
+              "label": "priya-shah",
+              "value": "priya-shah"
+            }
+          ],
+          "value": []
+        },
+        {
+          "kind": "select",
+          "label": "Milestone",
+          "name": "milestone",
+          "options": [
+            {
+              "label": "No milestone",
+              "value": ""
+            },
+            {
+              "label": "2.4",
+              "value": "3"
+            },
+            {
+              "label": "2.5",
+              "value": "4"
+            }
+          ],
+          "value": ""
+        }
+      ],
+      "submit": {
+        "icon": "plus",
+        "id": "issue.create",
+        "label": "Create issue",
+        "params": {
+          "repo": "lumen-labs/beacon"
+        }
+      },
+      "type": "form"
+    }
+  ],
+  "type": "stack"
+}

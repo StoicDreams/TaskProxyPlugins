@@ -1,0 +1,40 @@
+{
+    "id": "github",
+    "name": "GitHub",
+    "version": "0.1.0",
+    "spec": ["0.1.4"],
+    "apiVersion": 1,
+    "description": "Work with the project's GitHub repositories without leaving Task Proxy: issues and pull requests with their reviews, Actions runs and their logs, releases, a branch for each issue, review comments beside each file's diff, and your GitHub notifications in Task Proxy's alerts.",
+    "category": "source-control",
+    "icon": "github",
+    "permissions": {
+        "hosts": ["api.github.com"],
+        "variables": [
+            {
+                "key": "github_token",
+                "label": "Token",
+                "secret": true,
+                "help": "Create one at https://github.com/settings/personal-access-tokens: fine-grained, with read and write access to Issues, Pull requests, Actions, and Contents; or classic, with the repo and notifications scopes, which notifications need."
+            }
+        ],
+        "git": ["currentBranch", "createBranch", "remotes", "commitMessage"],
+        "ai": ["write"]
+    },
+    "pages": [
+        { "id": "issues", "name": "My issues", "icon": "user-check" },
+        { "id": "all-issues", "name": "All issues", "icon": "list-check" },
+        { "id": "new-issue", "name": "New issue", "icon": "plus", "fromText": true },
+        { "id": "pulls", "name": "Pull requests", "icon": "code-pull-request" },
+        { "id": "new-pull", "name": "New pull request", "icon": "code-merge" },
+        { "id": "actions", "name": "Actions", "icon": "play" },
+        { "id": "releases", "name": "Releases", "icon": "tag" },
+        { "id": "new-release", "name": "New release", "icon": "package" },
+        { "id": "issue", "name": "Issue", "icon": "bug", "hidden": true },
+        { "id": "pull", "name": "Pull request", "icon": "code-pull-request", "hidden": true },
+        { "id": "run", "name": "Workflow run", "icon": "play", "hidden": true },
+        { "id": "log", "name": "Job log", "icon": "terminal", "hidden": true },
+        { "id": "dispatch", "name": "Run workflow", "icon": "rocket", "hidden": true },
+        { "id": "release", "name": "Release", "icon": "tag", "hidden": true }
+    ],
+    "contributes": ["gitBranchInfo", "gitFileNotes", "notifications"]
+}

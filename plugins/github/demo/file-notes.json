@@ -1,0 +1,191 @@
+{
+  "children": [
+    {
+      "children": [
+        {
+          "action": {
+            "id": "go",
+            "label": "Open #31",
+            "params": {
+              "number": "31",
+              "repo": "lumen-labs/beacon",
+              "to": "pull"
+            }
+          },
+          "text": "#31 Wait up to 30 seconds for a login",
+          "type": "link"
+        },
+        {
+          "muted": true,
+          "text": "2 review threads on this file, 1 open",
+          "type": "text"
+        }
+      ],
+      "type": "row"
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "strong": true,
+              "text": "priya-shah",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "2 hours ago",
+              "type": "text"
+            }
+          ],
+          "type": "row"
+        },
+        {
+          "text": "Should a timeout of 0 mean wait forever? Today it would fail at once.",
+          "type": "markdown"
+        },
+        {
+          "children": [
+            {
+              "strong": true,
+              "text": "sam-lee",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "2 hours ago",
+              "type": "text"
+            }
+          ],
+          "type": "row"
+        },
+        {
+          "text": "Good catch. I'll treat 0 as the default.",
+          "type": "markdown"
+        },
+        {
+          "buttons": [
+            {
+              "action": {
+                "icon": "check",
+                "id": "thread.resolve",
+                "label": "Resolve",
+                "params": {
+                  "repo": "lumen-labs/beacon",
+                  "thread": "PRRT_demo1"
+                }
+              },
+              "theme": "secondary",
+              "type": "button"
+            }
+          ],
+          "fields": [
+            {
+              "kind": "textarea",
+              "label": "Reply",
+              "name": "body",
+              "placeholder": "Markdown. Type @ to mention someone.",
+              "suggest": {
+                "id": "people.suggest",
+                "label": "Mention someone",
+                "params": {
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "value": ""
+            }
+          ],
+          "submit": {
+            "icon": "reply",
+            "id": "thread.reply",
+            "label": "Reply",
+            "params": {
+              "comment": "7001",
+              "number": "31",
+              "repo": "lumen-labs/beacon"
+            }
+          },
+          "type": "form"
+        }
+      ],
+      "key": "thread:PRRT_demo1",
+      "open": true,
+      "subtitle": "2 comments",
+      "title": "Line 81 · priya-shah",
+      "type": "section"
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "strong": true,
+              "text": "morgan-diaz",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "3 hours ago",
+              "type": "text"
+            }
+          ],
+          "type": "row"
+        },
+        {
+          "text": "Nice touch with the progress tick.",
+          "type": "markdown"
+        },
+        {
+          "buttons": [
+            {
+              "action": {
+                "icon": "undo",
+                "id": "thread.unresolve",
+                "label": "Unresolve",
+                "params": {
+                  "repo": "lumen-labs/beacon",
+                  "thread": "PRRT_demo2"
+                }
+              },
+              "theme": "secondary",
+              "type": "button"
+            }
+          ],
+          "fields": [
+            {
+              "kind": "textarea",
+              "label": "Reply",
+              "name": "body",
+              "placeholder": "Markdown. Type @ to mention someone.",
+              "suggest": {
+                "id": "people.suggest",
+                "label": "Mention someone",
+                "params": {
+                  "repo": "lumen-labs/beacon"
+                }
+              },
+              "value": ""
+            }
+          ],
+          "submit": {
+            "icon": "reply",
+            "id": "thread.reply",
+            "label": "Reply",
+            "params": {
+              "comment": "7003",
+              "number": "31",
+              "repo": "lumen-labs/beacon"
+            }
+          },
+          "type": "form"
+        }
+      ],
+      "key": "thread:PRRT_demo2",
+      "open": false,
+      "subtitle": "1 comment, resolved",
+      "title": "Line 87 · morgan-diaz",
+      "type": "section"
+    }
+  ],
+  "type": "stack"
+}

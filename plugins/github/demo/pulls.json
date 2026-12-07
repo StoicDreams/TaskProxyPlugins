@@ -1,0 +1,247 @@
+{
+  "children": [
+    {
+      "buttons": [
+        {
+          "action": {
+            "icon": "plus",
+            "id": "go",
+            "label": "New pull request",
+            "params": {
+              "repo": "lumen-labs/beacon",
+              "to": "new-pull"
+            }
+          },
+          "theme": "secondary",
+          "type": "button"
+        }
+      ],
+      "changed": {
+        "icon": "magnifying-glass",
+        "id": "pulls.show",
+        "label": "Show",
+        "params": {
+          "repo": "lumen-labs/beacon"
+        }
+      },
+      "fields": [
+        {
+          "kind": "select",
+          "label": "Show",
+          "name": "show",
+          "options": [
+            {
+              "label": "Open pull requests",
+              "value": "open"
+            },
+            {
+              "label": "Opened by you",
+              "value": "mine"
+            },
+            {
+              "label": "Waiting for your review",
+              "value": "review"
+            }
+          ],
+          "value": "open"
+        }
+      ],
+      "inline": true,
+      "submit": {
+        "icon": "refresh",
+        "id": "pulls.show",
+        "label": "Refresh",
+        "params": {
+          "repo": "lumen-labs/beacon"
+        }
+      },
+      "type": "form"
+    },
+    {
+      "columns": [
+        "#",
+        "Title",
+        "Author",
+        "Reviewers",
+        "Review",
+        "Checks",
+        "Merge",
+        "Updated"
+      ],
+      "rows": [
+        {
+          "action": {
+            "id": "side",
+            "label": "Open #31",
+            "params": {
+              "number": "31",
+              "repo": "lumen-labs/beacon",
+              "to": "pull"
+            }
+          },
+          "cells": [
+            {
+              "text": "#31",
+              "type": "text"
+            },
+            {
+              "max": 60,
+              "text": "Wait up to 30 seconds for a login",
+              "tip": 200,
+              "type": "clip"
+            },
+            {
+              "text": "sam-lee",
+              "type": "text"
+            },
+            {
+              "max": 40,
+              "text": "priya-shah asked for changes, morgan-diaz asked",
+              "tip": 200,
+              "type": "clip"
+            },
+            {
+              "text": "Changes requested",
+              "theme": "danger",
+              "type": "badge"
+            },
+            {
+              "text": "Checks failing",
+              "theme": "danger",
+              "type": "badge"
+            },
+            {
+              "text": "Can merge",
+              "theme": "success",
+              "type": "badge"
+            },
+            {
+              "muted": true,
+              "text": "44 minutes ago",
+              "type": "text"
+            }
+          ],
+          "theme": "danger"
+        },
+        {
+          "action": {
+            "id": "side",
+            "label": "Open #29",
+            "params": {
+              "number": "29",
+              "repo": "lumen-labs/beacon",
+              "to": "pull"
+            }
+          },
+          "cells": [
+            {
+              "text": "#29",
+              "type": "text"
+            },
+            {
+              "max": 60,
+              "text": "Raise contrast of dialog text in the dark theme",
+              "tip": 200,
+              "type": "clip"
+            },
+            {
+              "text": "priya-shah",
+              "type": "text"
+            },
+            {
+              "max": 40,
+              "text": "sam-lee approved",
+              "tip": 200,
+              "type": "clip"
+            },
+            {
+              "text": "Approved",
+              "theme": "success",
+              "type": "badge"
+            },
+            {
+              "text": "Checks passing",
+              "theme": "success",
+              "type": "badge"
+            },
+            {
+              "text": "Can merge",
+              "theme": "success",
+              "type": "badge"
+            },
+            {
+              "muted": true,
+              "text": "44 minutes ago",
+              "type": "text"
+            }
+          ]
+        },
+        {
+          "action": {
+            "id": "side",
+            "label": "Open #28",
+            "params": {
+              "number": "28",
+              "repo": "lumen-labs/beacon",
+              "to": "pull"
+            }
+          },
+          "cells": [
+            {
+              "text": "#28",
+              "type": "text"
+            },
+            {
+              "max": 60,
+              "text": "Retry webhook deliveries",
+              "tip": 200,
+              "type": "clip"
+            },
+            {
+              "text": "morgan-diaz",
+              "type": "text"
+            },
+            {
+              "max": 40,
+              "text": "sam-lee asked",
+              "tip": 200,
+              "type": "clip"
+            },
+            {
+              "text": "Review required",
+              "theme": "warning",
+              "type": "badge"
+            },
+            {
+              "text": "Checks running",
+              "theme": "warning",
+              "type": "badge"
+            },
+            {
+              "text": "Conflicts",
+              "theme": "danger",
+              "type": "badge"
+            },
+            {
+              "muted": true,
+              "text": "44 minutes ago",
+              "type": "text"
+            }
+          ]
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "children": [
+        {
+          "muted": true,
+          "text": "3 open",
+          "type": "text"
+        }
+      ],
+      "type": "row"
+    }
+  ],
+  "type": "stack"
+}

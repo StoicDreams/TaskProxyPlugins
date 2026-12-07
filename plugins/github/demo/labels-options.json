@@ -1,0 +1,24 @@
+{
+  "options": [
+    {
+      "label": "✓ bug",
+      "value": "bug"
+    },
+    {
+      "label": "enhancement",
+      "value": "enhancement"
+    },
+    {
+      "label": "docs",
+      "value": "docs"
+    },
+    {
+      "label": "good first issue",
+      "value": "good first issue"
+    },
+    {
+      "label": "performance",
+      "value": "performance"
+    }
+  ]
+}

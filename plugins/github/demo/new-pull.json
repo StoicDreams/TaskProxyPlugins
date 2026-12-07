@@ -1,0 +1,188 @@
+{
+  "children": [
+    {
+      "muted": true,
+      "text": "From 18-build-number into main: 2 commits, 2 files changed.",
+      "type": "text"
+    },
+    {
+      "children": [
+        {
+          "columns": [
+            "Commit",
+            "Message",
+            "Author",
+            "When"
+          ],
+          "rows": [
+            {
+              "cells": [
+                {
+                  "text": "c0ffee1",
+                  "type": "text"
+                },
+                {
+                  "max": 60,
+                  "text": "Read the build number at compile time",
+                  "tip": 200,
+                  "type": "clip"
+                },
+                {
+                  "text": "sam-lee",
+                  "type": "text"
+                },
+                {
+                  "muted": true,
+                  "text": "1 hour ago",
+                  "type": "text"
+                }
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "text": "decade5",
+                  "type": "text"
+                },
+                {
+                  "max": 60,
+                  "text": "Show the build number on the About page",
+                  "tip": 200,
+                  "type": "clip"
+                },
+                {
+                  "text": "sam-lee",
+                  "type": "text"
+                },
+                {
+                  "muted": true,
+                  "text": "1 hour ago",
+                  "type": "text"
+                }
+              ]
+            }
+          ],
+          "type": "table"
+        }
+      ],
+      "key": "new-pull-commits",
+      "open": false,
+      "subtitle": "2",
+      "title": "Commits",
+      "type": "section"
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "text": "build.rs",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "added, +9 −0",
+              "type": "text"
+            }
+          ],
+          "type": "row"
+        },
+        {
+          "children": [
+            {
+              "text": "src/about.rs",
+              "type": "text"
+            },
+            {
+              "muted": true,
+              "text": "modified, +3 −1",
+              "type": "text"
+            }
+          ],
+          "type": "row"
+        }
+      ],
+      "key": "new-pull-files",
+      "open": false,
+      "subtitle": "2",
+      "title": "Files changed",
+      "type": "section"
+    },
+    {
+      "fields": [
+        {
+          "help": "Sends the commits and the diff to your AI. It writes a title and description here for you to change.",
+          "kind": "text",
+          "label": "Write with AI",
+          "name": "guide",
+          "placeholder": "Anything it should say, such as why the change was needed",
+          "value": null
+        }
+      ],
+      "inline": true,
+      "submit": {
+        "icon": "sparkles",
+        "id": "pr.ai",
+        "label": "Write with AI",
+        "params": {
+          "base": "main",
+          "branch": "18-build-number",
+          "into": "lumen-labs/beacon",
+          "repo": "lumen-labs/beacon"
+        }
+      },
+      "type": "form"
+    },
+    {
+      "fields": [
+        {
+          "kind": "text",
+          "label": "Title",
+          "name": "title",
+          "required": true,
+          "value": "Build number"
+        },
+        {
+          "kind": "textarea",
+          "label": "Description",
+          "name": "body",
+          "placeholder": "Markdown. Type @ to mention someone.",
+          "suggest": {
+            "id": "people.suggest",
+            "label": "Mention someone",
+            "params": {
+              "repo": "lumen-labs/beacon"
+            }
+          },
+          "value": ""
+        },
+        {
+          "kind": "text",
+          "label": "Merge into",
+          "name": "base",
+          "required": true,
+          "value": "main"
+        },
+        {
+          "kind": "checkbox",
+          "label": "Open as a draft",
+          "name": "draft",
+          "value": false
+        }
+      ],
+      "submit": {
+        "confirm": "Open a pull request from 18-build-number in lumen-labs/beacon on GitHub?",
+        "icon": "code-pull-request",
+        "id": "pr.create",
+        "label": "Open pull request",
+        "params": {
+          "branch": "18-build-number",
+          "into": "lumen-labs/beacon",
+          "repo": "lumen-labs/beacon"
+        }
+      },
+      "type": "form"
+    }
+  ],
+  "type": "stack"
+}

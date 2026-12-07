@@ -1,0 +1,74 @@
+{
+  "children": [
+    {
+      "children": [
+        {
+          "text": "Open",
+          "theme": "success",
+          "type": "badge"
+        },
+        {
+          "action": {
+            "id": "go",
+            "label": "Open #31",
+            "params": {
+              "number": "31",
+              "repo": "lumen-labs/beacon",
+              "to": "pull"
+            }
+          },
+          "text": "#31 Wait up to 30 seconds for a login",
+          "type": "link"
+        },
+        {
+          "text": "Checks failing",
+          "theme": "danger",
+          "type": "badge"
+        },
+        {
+          "text": "Changes requested",
+          "theme": "danger",
+          "type": "badge"
+        }
+      ],
+      "type": "row"
+    },
+    {
+      "children": [
+        {
+          "text": "Open",
+          "theme": "success",
+          "type": "badge"
+        },
+        {
+          "action": {
+            "id": "go",
+            "label": "Open #12",
+            "params": {
+              "number": "12",
+              "repo": "lumen-labs/beacon",
+              "to": "issue"
+            }
+          },
+          "text": "#12 Login times out on slow networks",
+          "type": "link"
+        },
+        {
+          "action": {
+            "host": {
+              "text": "Fixes #12",
+              "type": "git.commitMessage"
+            },
+            "icon": "code-commit",
+            "id": "",
+            "label": "Fixes #12"
+          },
+          "theme": "secondary",
+          "type": "button"
+        }
+      ],
+      "type": "row"
+    }
+  ],
+  "type": "stack"
+}

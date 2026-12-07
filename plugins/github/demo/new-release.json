@@ -1,0 +1,138 @@
+{
+  "children": [
+    {
+      "muted": true,
+      "text": "The latest release of lumen-labs/beacon is v2.3.1.",
+      "type": "text"
+    },
+    {
+      "level": 3,
+      "text": "Notes from GitHub",
+      "type": "heading"
+    },
+    {
+      "fields": [
+        {
+          "help": "Made from the target when the release is published, if it doesn't exist yet.",
+          "kind": "text",
+          "label": "Tag",
+          "name": "tag",
+          "placeholder": "v2.4.0",
+          "required": true,
+          "value": "v2.4.0"
+        },
+        {
+          "kind": "text",
+          "label": "Target",
+          "name": "target",
+          "required": true,
+          "value": "main"
+        },
+        {
+          "help": "The tag the notes start from.",
+          "kind": "text",
+          "label": "Since",
+          "name": "previous",
+          "placeholder": "The latest release",
+          "value": "v2.3.1"
+        }
+      ],
+      "submit": {
+        "icon": "list",
+        "id": "release.notes",
+        "label": "Write notes from the changes",
+        "params": {
+          "repo": "lumen-labs/beacon"
+        }
+      },
+      "type": "form"
+    },
+    {
+      "buttons": [
+        {
+          "action": {
+            "confirm": "Clear the notes and tag written here?",
+            "id": "release.discard",
+            "label": "Clear the notes",
+            "params": {
+              "repo": "lumen-labs/beacon"
+            }
+          },
+          "theme": "secondary",
+          "type": "button"
+        }
+      ],
+      "fields": [
+        {
+          "help": "Sends the notes below to your AI, which rewrites them here for you to change.",
+          "kind": "text",
+          "label": "Rewrite with AI",
+          "name": "guide",
+          "placeholder": "Such as: short, for users, with the biggest change first",
+          "value": null
+        }
+      ],
+      "inline": true,
+      "submit": {
+        "icon": "sparkles",
+        "id": "release.ai",
+        "label": "Rewrite with AI",
+        "params": {
+          "repo": "lumen-labs/beacon"
+        }
+      },
+      "type": "form"
+    },
+    {
+      "level": 3,
+      "text": "Draft release",
+      "type": "heading"
+    },
+    {
+      "fields": [
+        {
+          "kind": "text",
+          "label": "Tag",
+          "name": "tag",
+          "required": true,
+          "value": "v2.4.0"
+        },
+        {
+          "kind": "text",
+          "label": "Target",
+          "name": "target",
+          "value": "main"
+        },
+        {
+          "kind": "text",
+          "label": "Name",
+          "name": "name",
+          "value": "v2.4.0"
+        },
+        {
+          "kind": "textarea",
+          "label": "Notes",
+          "name": "body",
+          "value": "## What's Changed\n* Wait up to 30 seconds for a login by @sam-lee in https://github.com/lumen-labs/beacon/pull/31\n* Raise contrast of dialog text in the dark theme by @priya-shah in https://github.com/lumen-labs/beacon/pull/29\n\n**Full Changelog**: https://github.com/lumen-labs/beacon/compare/v2.3.1...v2.4.0"
+        },
+        {
+          "kind": "checkbox",
+          "label": "Pre-release",
+          "name": "prerelease",
+          "value": false
+        }
+      ],
+      "submit": {
+        "confirm": "Create this as a draft release on GitHub? Nobody else sees it until you publish it.",
+        "icon": "tag",
+        "id": "release.create",
+        "label": "Create draft release",
+        "params": {
+          "repo": "lumen-labs/beacon"
+        }
+      },
+      "type": "form"
+    }
+  ],
+  "type": "stack"
+}

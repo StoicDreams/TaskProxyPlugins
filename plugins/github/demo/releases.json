@@ -1,0 +1,148 @@
+{
+  "children": [
+    {
+      "children": [
+        {
+          "action": {
+            "icon": "plus",
+            "id": "go",
+            "label": "New release",
+            "params": {
+              "repo": "lumen-labs/beacon",
+              "to": "new-release"
+            }
+          },
+          "theme": "primary",
+          "type": "button"
+        },
+        {
+          "action": {
+            "icon": "refresh",
+            "id": "releases.refresh",
+            "label": "Refresh"
+          },
+          "type": "button"
+        }
+      ],
+      "type": "toolbar"
+    },
+    {
+      "columns": [
+        "Release",
+        "Tag",
+        "State",
+        "Published",
+        "By"
+      ],
+      "rows": [
+        {
+          "action": {
+            "id": "side",
+            "label": "Open Beacon 2.4.0",
+            "params": {
+              "id": "501",
+              "repo": "lumen-labs/beacon",
+              "to": "release"
+            }
+          },
+          "cells": [
+            {
+              "text": "Beacon 2.4.0",
+              "type": "text"
+            },
+            {
+              "text": "v2.4.0",
+              "type": "text"
+            },
+            {
+              "text": "Draft",
+              "theme": "warning",
+              "type": "badge"
+            },
+            {
+              "muted": true,
+              "text": "Not published",
+              "type": "text"
+            },
+            {
+              "text": "priya-shah",
+              "type": "text"
+            }
+          ]
+        },
+        {
+          "action": {
+            "id": "side",
+            "label": "Open Beacon 2.3.1",
+            "params": {
+              "id": "498",
+              "repo": "lumen-labs/beacon",
+              "to": "release"
+            }
+          },
+          "cells": [
+            {
+              "text": "Beacon 2.3.1",
+              "type": "text"
+            },
+            {
+              "text": "v2.3.1",
+              "type": "text"
+            },
+            {
+              "text": "Published",
+              "theme": "success",
+              "type": "badge"
+            },
+            {
+              "muted": true,
+              "text": "3 days ago",
+              "type": "text"
+            },
+            {
+              "text": "priya-shah",
+              "type": "text"
+            }
+          ]
+        },
+        {
+          "action": {
+            "id": "side",
+            "label": "Open Beacon 2.3.0",
+            "params": {
+              "id": "490",
+              "repo": "lumen-labs/beacon",
+              "to": "release"
+            }
+          },
+          "cells": [
+            {
+              "text": "Beacon 2.3.0",
+              "type": "text"
+            },
+            {
+              "text": "v2.3.0",
+              "type": "text"
+            },
+            {
+              "text": "Published",
+              "theme": "success",
+              "type": "badge"
+            },
+            {
+              "muted": true,
+              "text": "15 days ago",
+              "type": "text"
+            },
+            {
+              "text": "priya-shah",
+              "type": "text"
+            }
+          ]
+        }
+      ],
+      "type": "table"
+    }
+  ],
+  "type": "stack"
+}

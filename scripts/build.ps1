@@ -163,7 +163,7 @@ try {
         Write-Host "Wrote $(Join-Path $languageDist 'catalog.json')" -ForegroundColor Green
     }
     if ($UpdateAppFixtures) {
-        $app = Join-Path (Split-Path $root -Parent) 'TaskProxyApp/src-tauri/tests/fixtures/plugins'
+        $app = Join-Path (Split-Path $root -Parent) 'TaskProxyApp/services/tests/fixtures/plugins'
         if (-not (Test-Path $app)) { throw "The TaskProxyApp checkout was not found at $app." }
         $fixture = Join-Path $app 'test'
         Copy-Item (Join-Path $root 'test-plugin/plugin.json') (Join-Path $fixture 'plugin.json')

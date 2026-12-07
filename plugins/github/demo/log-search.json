@@ -1,0 +1,69 @@
+{
+  "children": [
+    {
+      "level": 2,
+      "text": "test (ubuntu-latest)",
+      "type": "heading"
+    },
+    {
+      "children": [
+        {
+          "action": {
+            "icon": "arrow",
+            "id": "go",
+            "label": "Back to the run",
+            "params": {
+              "repo": "lumen-labs/beacon",
+              "run": "8801",
+              "to": "run"
+            }
+          },
+          "theme": "secondary",
+          "type": "button"
+        }
+      ],
+      "type": "toolbar"
+    },
+    {
+      "fields": [
+        {
+          "kind": "text",
+          "label": "Search the log",
+          "name": "q",
+          "placeholder": "error",
+          "value": "login"
+        }
+      ],
+      "inline": true,
+      "submit": {
+        "icon": "magnifying-glass",
+        "id": "log.search",
+        "label": "Search",
+        "params": {
+          "job": "66001",
+          "repo": "lumen-labs/beacon"
+        }
+      },
+      "type": "form"
+    },
+    {
+      "muted": true,
+      "text": "4 lines contain 'login'.",
+      "type": "text"
+    },
+    {
+      "children": [
+        {
+          "text": "```\n   14  test login::times_out_on_slow_networks ... FAILED\n   16  ---- login::times_out_on_slow_networks stdout ----\n   17  thread 'login::times_out_on_slow_networks' panicked at crates/auth/src/login.rs:88:9:\n   18  assertion `left == right` failed: the login gave up after 10s\n```",
+          "type": "markdown"
+        }
+      ],
+      "key": "log-search:Run cargo test --workspace",
+      "open": true,
+      "subtitle": "4 found",
+      "title": "Run cargo test --workspace",
+      "type": "section"
+    }
+  ],
+  "type": "stack"
+}

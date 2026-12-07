@@ -1,0 +1,52 @@
+[
+  {
+    "id": "thread:5001",
+    "links": [
+      {
+        "page": "pull",
+        "params": {
+          "number": "28",
+          "repo": "lumen-labs/beacon"
+        },
+        "text": "#28"
+      }
+    ],
+    "text": "lumen-labs/beacon #28",
+    "theme": "info",
+    "time": "22 minutes ago",
+    "title": "Review requested: Retry webhook deliveries"
+  },
+  {
+    "id": "thread:5002",
+    "links": [
+      {
+        "page": "actions",
+        "params": {
+          "repo": "lumen-labs/beacon"
+        },
+        "text": "Actions"
+      }
+    ],
+    "text": "lumen-labs/beacon: see Actions",
+    "theme": "danger",
+    "time": "56 minutes ago",
+    "title": "Workflow run failed: CI workflow run failed for 12-fix-login-timeout branch"
+  },
+  {
+    "id": "thread:5003",
+    "links": [
+      {
+        "page": "issue",
+        "params": {
+          "number": "24",
+          "repo": "lumen-labs/beacon"
+        },
+        "text": "#24"
+      }
+    ],
+    "text": "lumen-labs/beacon #24",
+    "theme": "info",
+    "time": "2 hours ago",
+    "title": "You were mentioned: Dark theme loses contrast in the settings dialog"
+  }
+]

@@ -1,0 +1,79 @@
+{
+  "children": [
+    {
+      "level": 2,
+      "text": "Run Release",
+      "type": "heading"
+    },
+    {
+      "muted": true,
+      "text": ".github/workflows/release.yml",
+      "type": "text"
+    },
+    {
+      "fields": [
+        {
+          "help": "The workflow file and the code are taken from here.",
+          "kind": "text",
+          "label": "Branch or tag",
+          "name": "ref",
+          "required": true,
+          "value": "main"
+        },
+        {
+          "help": "The version to release, such as 2.4.0",
+          "kind": "text",
+          "label": "version",
+          "name": "input.version",
+          "required": true,
+          "value": ""
+        },
+        {
+          "help": "Where the build goes",
+          "kind": "select",
+          "label": "channel",
+          "name": "input.channel",
+          "options": [
+            {
+              "label": "stable",
+              "value": "stable"
+            },
+            {
+              "label": "beta",
+              "value": "beta"
+            }
+          ],
+          "value": "beta"
+        },
+        {
+          "help": "Build everything but publish nothing",
+          "kind": "checkbox",
+          "label": "dry run",
+          "name": "input.dry-run",
+          "value": false
+        }
+      ],
+      "submit": {
+        "confirm": "Start Release on the branch or tag above?",
+        "icon": "rocket",
+        "id": "dispatch.run",
+        "label": "Run Release",
+        "params": {
+          "booleans": [
+            "dry-run"
+          ],
+          "inputs": [
+            "version",
+            "channel",
+            "dry-run"
+          ],
+          "name": "Release",
+          "repo": "lumen-labs/beacon",
+          "workflow": "102"
+        }
+      },
+      "type": "form"
+    }
+  ],
+  "type": "stack"
+}
