@@ -319,8 +319,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "taskproxy-azure-devops"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "taskproxy-plugin-sdk",
+]
+
+[[package]]
 name = "taskproxy-github"
-version = "0.1.1"
+version = "0.1.2"
+dependencies = [
+ "serde",
+ "serde_json",
+ "taskproxy-plugin-sdk",
+]
+
+[[package]]
+name = "taskproxy-gitlab"
+version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -329,7 +347,7 @@ dependencies = [
 
 [[package]]
 name = "taskproxy-jira"
-version = "0.1.17"
+version = "0.1.18"
 dependencies = [
  "serde",
  "serde_json",
@@ -343,6 +361,15 @@ dependencies = [
  "extism-pdk",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "taskproxy-teamdynamix"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "taskproxy-plugin-sdk",
 ]
 
 [[package]]

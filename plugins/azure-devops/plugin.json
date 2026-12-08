@@ -1,0 +1,30 @@
+{
+    "id": "azure-devops",
+    "name": "Azure DevOps",
+    "version": "0.1.0",
+    "spec": ["0.1.4"],
+    "apiVersion": 1,
+    "description": "Your Azure Boards work items, with their assignee and estimates changed in place, the team's sprint board, the project's pull requests and pipeline runs, without leaving Task Proxy: commits linked to work items as AB#123, with a comment once pushed, and pull requests opened from Git Across Repos.",
+    "category": "source-control",
+    "icon": "cloud",
+    "permissions": {
+        "hosts": ["dev.azure.com", "*.visualstudio.com"],
+        "variables": [
+            {
+                "key": "azure_devops_token",
+                "label": "Personal access token",
+                "secret": true,
+                "help": "Create one in Azure DevOps under User settings, Personal access tokens, with Work Items (Read & write), Code (Read & write), Build (Read) and Project and Team (Read)."
+            }
+        ],
+        "git": ["currentBranch", "remotes"]
+    },
+    "pages": [
+        { "id": "work", "name": "My Work Items", "icon": "list-check" },
+        { "id": "board", "name": "Sprint Board", "icon": "table-columns" },
+        { "id": "pulls", "name": "Pull Requests", "icon": "code-branch" },
+        { "id": "pipelines", "name": "Pipelines", "icon": "play" },
+        { "id": "item", "name": "Work Item", "icon": "ticket", "hidden": true }
+    ],
+    "contributes": ["tickets", "pullRequests", "gitBranchInfo"]
+}

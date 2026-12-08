@@ -21,7 +21,11 @@
       ],
       "submit": {
         "id": "create.project",
-        "label": "Choose"
+        "label": "Choose",
+        "params": {
+          "description": "",
+          "summary": ""
+        }
       },
       "type": "form"
     },
@@ -53,14 +57,14 @@
           "label": "Summary",
           "name": "summary",
           "required": true,
-          "value": null
+          "value": ""
         },
         {
           "kind": "textarea",
           "label": "Description",
           "name": "description",
           "placeholder": "Markdown: **bold**, *italic*, `code`, lists, and links",
-          "value": null
+          "value": ""
         },
         {
           "help": "Optional: the issue this belongs under.",

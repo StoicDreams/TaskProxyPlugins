@@ -405,6 +405,37 @@ pub fn screens() -> Result<Vec<(&'static str, Value)>> {
 mod tests {
     use super::*;
 
+    /// An issue offers Start Timer, for the header's timer on it, where Task Proxy has `timer.start` (spec 0.1.7).
+    #[test]
+    fn an_issue_starts_the_headers_timer_where_task_proxy_can() {
+        let host = host();
+        let issue = |host: &FakeHost| {
+            serde_json::to_string(
+                &JiraPlugin
+                    .render(
+                        host,
+                        RenderRequest {
+                            page: "issue".into(),
+                            params: params(&[("key", "ATL-142")]),
+                        },
+                    )
+                    .unwrap(),
+            )
+            .unwrap()
+        };
+        assert!(
+            !issue(&host).contains("timer.start"),
+            "the demo's Task Proxy draws 0.1.3"
+        );
+        *host.spec.borrow_mut() = Some("0.1.7".into());
+        let shown = issue(&host);
+        assert!(
+            shown.contains(r#""type":"timer.start","key":"ATL-142""#)
+                && shown.contains("Start Timer"),
+            "{shown}"
+        );
+    }
+
     #[test]
     fn every_demo_screen_renders() {
         let screens = screens().unwrap();

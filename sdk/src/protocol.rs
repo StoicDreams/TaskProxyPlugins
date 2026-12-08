@@ -84,6 +84,117 @@ pub struct OpenedPull {
     pub existing: bool,
 }
 
+/// What [`crate::Plugin::tickets`] is asked: the user's search, `""` for all of their open tickets.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct TicketsRequest {
+    #[serde(default)]
+    pub search: String,
+    /// Everyone's open tickets matching the search, not only the user's (a part's open tickets, say).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub everyone: bool,
+}
+
+/// A ticket a commit can be for (since spec 0.1.6).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Ticket {
+    /// Its key, such as `PROJ-12`.
+    pub key: String,
+    pub title: String,
+    /// Its web address.
+    #[serde(default)]
+    pub url: String,
+    /// How a commit message names it, such as `PROJ-12` or `AB#12` (its key when empty).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub reference: String,
+}
+
+/// A log the plugin reads from its service, for Task Proxy's Logs page (since spec 0.1.7): its id and name.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct LogSourceInfo {
+    pub id: String,
+    pub name: String,
+}
+
+/// New lines of a log asked for (since spec 0.1.7): the log's id, and where the last answer left off (`""` the first
+/// time, for its recent lines).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct LogLinesRequest {
+    pub source: String,
+    #[serde(default)]
+    pub cursor: String,
+}
+
+/// A log's lines since the cursor, oldest first, and the cursor to ask from next.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct LogLines {
+    pub lines: Vec<String>,
+    pub cursor: String,
+}
+
+/// A comment for a ticket, which [`crate::Plugin::ticket_comment`] adds (since spec 0.1.7): markdown text.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct TicketCommentRequest {
+    pub key: String,
+    pub text: String,
+}
+
+/// Time spent on a ticket, which [`crate::Plugin::ticket_time`] logs to it (since spec 0.1.6).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct TicketTimeRequest {
+    pub key: String,
+    /// How long, in seconds (at least 60).
+    pub seconds: u64,
+    /// When the work started, in milliseconds since 1970.
+    pub started: u64,
+    /// What was done, or `""`.
+    #[serde(default)]
+    pub comment: String,
+    /// Whether the time lowers the ticket's remaining estimate (spec 0.1.7; true when Task Proxy doesn't say).
+    #[serde(default = "lowered", rename = "lowerRemaining")]
+    pub lower_remaining: bool,
+}
+
+fn lowered() -> bool {
+    true
+}
+
+/// A pushed commit made for a ticket, which [`crate::Plugin::ticket_commit`] notes on it (since spec 0.1.6).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct TicketCommitRequest {
+    /// The ticket's key.
+    pub key: String,
+    /// The repo's folder relative to the project, `""` for the project's own.
+    #[serde(default)]
+    pub repo: String,
+    #[serde(default)]
+    pub branch: String,
+    /// The commit's id.
+    pub commit: String,
+    #[serde(default)]
+    pub message: String,
+    /// The commit's web address, when Task Proxy knows it from the repo's remote.
+    #[serde(default)]
+    pub url: Option<String>,
+    /// Where to move the ticket once the commit is noted: one of [`crate::Plugin::ticket_moves`]' ids, if any.
+    #[serde(default, rename = "moveTo", skip_serializing_if = "Option::is_none")]
+    pub move_to: Option<String>,
+}
+
+/// What [`crate::Plugin::ticket_moves`] is asked: the ticket's key (since spec 0.1.6).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct TicketMovesRequest {
+    pub key: String,
+}
+
+/// A place a ticket can be moved now, such as a Jira transition or an Azure Boards state (since spec 0.1.6).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct TicketMove {
+    /// What [`TicketCommitRequest::move_to`] names it by.
+    pub id: String,
+    /// As people say it, such as `In Review`.
+    pub name: String,
+}
+
 /// What an action does next. Leave everything empty to change nothing.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -297,6 +408,10 @@ pub enum HostAction {
     /// already there. Since spec 0.1.4, with the `commitMessage` git permission.
     #[serde(rename = "git.commitMessage")]
     GitCommitMessage { text: String },
+    /// Starts the timer in Task Proxy's header on one of the plugin's tickets, logged to it through `ticket_time` when
+    /// stopped. Since spec 0.1.7, for a plugin contributing `tickets`.
+    #[serde(rename = "timer.start")]
+    TimerStart { key: String, title: String },
 }
 
 #[cfg(test)]

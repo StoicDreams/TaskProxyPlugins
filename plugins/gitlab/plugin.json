@@ -1,0 +1,40 @@
+{
+    "id": "gitlab",
+    "name": "GitLab",
+    "version": "0.1.0",
+    "spec": ["0.1.7"],
+    "apiVersion": 1,
+    "description": "The project's GitLab issues, merge requests and pipelines without leaving Task Proxy: issues filtered by labels, milestone and state, opened beside the list with their comments and images, edited in place, and new ones made for your branch; merge requests with their changes and threads beside the lines, comments, merging once the pipeline passes, and a title and description drafted by AI; pipelines with each job's state, a failed job's log with where it failed first, and retrying a job; commits linked to issues as #12 with a note once pushed, and merge requests opened from Git Across Repos. On gitlab.com, or your own GitLab where Task Proxy supports it.",
+    "category": "source-control",
+    "icon": "code-branch",
+    "permissions": {
+        "hosts": ["gitlab.com"],
+        "variables": [
+            {
+                "key": "gitlab_token",
+                "label": "Personal access token",
+                "secret": true,
+                "help": "Create one on GitLab under Preferences, Access tokens, with the api scope."
+            },
+            {
+                "key": "gitlab_server",
+                "label": "Server",
+                "server": true,
+                "help": "Leave empty for gitlab.com, or your own GitLab's address, such as gitlab.example.com."
+            }
+        ],
+        "git": ["currentBranch", "remotes"],
+        "ai": ["write"]
+    },
+    "pages": [
+        { "id": "issues", "name": "Issues", "icon": "list-check" },
+        { "id": "new-issue", "name": "New Issue", "icon": "plus" },
+        { "id": "merge-requests", "name": "Merge Requests", "icon": "code-merge" },
+        { "id": "pipelines", "name": "Pipelines", "icon": "play" },
+        { "id": "issue", "name": "Issue", "icon": "bug", "hidden": true },
+        { "id": "merge-request", "name": "Merge Request", "icon": "code-pull-request", "hidden": true },
+        { "id": "pipeline", "name": "Pipeline", "icon": "play", "hidden": true },
+        { "id": "job", "name": "Job Log", "icon": "terminal", "hidden": true }
+    ],
+    "contributes": ["tickets", "pullRequests", "gitBranchInfo"]
+}

@@ -1,0 +1,42 @@
+{
+    "id": "teamdynamix",
+    "name": "TeamDynamix",
+    "version": "0.1.0",
+    "spec": ["0.1.7"],
+    "apiVersion": 1,
+    "description": "Your TeamDynamix tickets without leaving Task Proxy: the open tickets you're responsible for, each opened beside the list with its feed, a comment box, its status changed in place, and the header's timer started on it; commits linked to tickets as TDX#12345 with a note in the feed once pushed, and time logged as a feed comment. On your organization's own TeamDynamix server.",
+    "category": "issue-tracking",
+    "icon": "ticket",
+    "permissions": {
+        "hosts": [],
+        "variables": [
+            {
+                "key": "tdx_server",
+                "label": "Server",
+                "server": true,
+                "help": "Required for this plugin: your organization's TeamDynamix, such as yourorg.teamdynamix.com (add /SBTDWebApi for its sandbox)."
+            },
+            {
+                "key": "tdx_app_id",
+                "label": "Ticketing application id",
+                "help": "The number after /Apps/ in a ticket's address in TeamDynamix."
+            },
+            {
+                "key": "tdx_user",
+                "label": "User name or BEID",
+                "help": "Your TeamDynamix user name, or your organization's BEID to sign in with a web services key instead."
+            },
+            {
+                "key": "tdx_secret",
+                "label": "Password or web services key",
+                "secret": true,
+                "help": "Your password, or the web services key that goes with the BEID (TDAdmin, Organization Details)."
+            }
+        ]
+    },
+    "pages": [
+        { "id": "tickets", "name": "My Tickets", "icon": "ticket" },
+        { "id": "ticket", "name": "Ticket", "icon": "ticket", "hidden": true }
+    ],
+    "contributes": ["tickets"]
+}

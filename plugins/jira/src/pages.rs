@@ -142,19 +142,39 @@ pub fn issue(jira: &Jira, fields: &Fields, page_params: &Map<String, Value>) -> 
             fields::value_node("status", values.get("status").unwrap_or(&Value::Null)),
             ui::heading(format!("{} {}", key, summary), 2),
         ]),
-        ui::toolbar(vec![
-            ui::button(
-                Action::host(
-                    "Open in Jira",
-                    HostAction::OpenUrl {
-                        url: jira.browse_url(&key),
-                    },
-                )
-                .icon("arrow-corner-from-square"),
-                "",
-            ),
-            ui::button(Action::new("issue.refresh", "Refresh").icon("refresh"), ""),
-        ]),
+        ui::toolbar(
+            vec![
+                ui::button(
+                    Action::host(
+                        "Open in Jira",
+                        HostAction::OpenUrl {
+                            url: jira.browse_url(&key),
+                        },
+                    )
+                    .icon("arrow-corner-from-square"),
+                    "",
+                ),
+                ui::button(Action::new("issue.refresh", "Refresh").icon("refresh"), ""),
+            ]
+            .into_iter()
+            // (The header's timer on this issue, where Task Proxy has it: spec 0.1.7)
+            .chain(
+                taskproxy_plugin_sdk::host::host_supports(jira.host, "0.1.7").then(|| {
+                    ui::button(
+                        Action::host(
+                            "Start Timer",
+                            HostAction::TimerStart {
+                                key: key.clone(),
+                                title: summary.to_string(),
+                            },
+                        )
+                        .icon("clock"),
+                        "",
+                    )
+                }),
+            )
+            .collect(),
+        ),
         branch_form(&branch::name_for(jira, &issue)),
         Node::Form {
             fields: vec![
@@ -270,7 +290,10 @@ pub fn create(jira: &Jira, page_params: &Map<String, Value>) -> Result<Node> {
                 .options(projects)
                 .value(project),
         ],
-        submit: Action::new("create.project", "Choose"),
+        // (A summary and description it was opened with, as from a log entry, kept through choosing the project)
+        submit: Action::new("create.project", "Choose")
+            .param("summary", param(page_params, "summary"))
+            .param("description", param(page_params, "description")),
         cancel: None,
         buttons: Vec::new(),
         children: Vec::new(),
@@ -316,8 +339,11 @@ pub fn create(jira: &Jira, page_params: &Map<String, Value>) -> Result<Node> {
                     .options(types)
                     .value(first_type)
                     .required(),
-                Field::new(FieldKind::Text, "summary", "Summary").required(),
+                Field::new(FieldKind::Text, "summary", "Summary")
+                    .value(param(page_params, "summary"))
+                    .required(),
                 Field::new(FieldKind::Textarea, "description", "Description")
+                    .value(param(page_params, "description"))
                     .placeholder("Markdown: **bold**, *italic*, `code`, lists, and links"),
                 Field::new(FieldKind::Text, "parent", "Parent")
                     .placeholder("PROJ-123")
@@ -387,9 +413,14 @@ pub fn action(jira: &Jira, request: &ActionRequest) -> Result<Option<ActionResul
             )?;
             ActionResult::refresh().with_message("Comment added.", "success")
         }
-        "create.project" => {
-            ActionResult::navigate("create", params(&[("project", form(request, "project"))]))
-        }
+        "create.project" => ActionResult::navigate(
+            "create",
+            params(&[
+                ("project", form(request, "project")),
+                ("summary", param(p, "summary")),
+                ("description", param(p, "description")),
+            ]),
+        ),
         "create.submit" => {
             let summary = form(request, "summary");
             let kind = form(request, "type");
@@ -529,6 +560,48 @@ mod tests {
         ] {
             assert_eq!(issue_key(branch).as_deref(), key, "{}", branch);
         }
+    }
+
+    /// Create Issue opened with a summary and description (as from a log entry in Task Proxy) is filled with them,
+    /// and they're kept through choosing the project.
+    #[test]
+    fn create_issue_is_filled_with_the_summary_and_description_it_was_opened_with() {
+        let host = FakeHost::connected();
+        host.answer(
+            "GET",
+            "/rest/api/3/project/search",
+            200,
+            json!({ "values": [{ "key": "ATL", "name": "Atlas" }] }),
+        );
+        host.answer(
+            "GET",
+            "/rest/api/3/issue/createmeta/ATL/issuetypes",
+            200,
+            json!({ "issueTypes": [{ "id": "10001", "name": "Task" }] }),
+        );
+        let jira = Jira::connect(&host).unwrap().unwrap();
+        let opened =
+            json!({ "summary": "Payment failed", "description": "```\nERROR Payment failed\n```" });
+        let chosen = action(
+            &jira,
+            &request(
+                "create.project",
+                opened.clone(),
+                json!({ "project": "ATL" }),
+            ),
+        )
+        .unwrap()
+        .unwrap()
+        .navigate
+        .unwrap();
+        assert_eq!(chosen.params["project"], "ATL");
+        assert_eq!(chosen.params["summary"], "Payment failed");
+        let page = serde_json::to_string(&create(&jira, &chosen.params).unwrap()).unwrap();
+        assert!(
+            page.contains("Payment failed") && page.contains("ERROR Payment failed"),
+            "{}",
+            page
+        );
     }
 
     #[test]

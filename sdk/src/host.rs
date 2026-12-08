@@ -154,7 +154,8 @@ pub struct GitRemote {
 pub trait Host {
     /// A variable the manifest declares, from the page, then the project, then global scope.
     fn var(&self, key: &str) -> Result<Option<String>>;
-    /// A value from the plugin's own storage, which Task Proxy keeps encrypted with the rest of its data.
+    /// A value from the plugin's own storage in the project the call runs in, which Task Proxy keeps encrypted with
+    /// the rest of its data. Another project's storage is never seen.
     fn store_get(&self, key: &str) -> Result<Option<Value>>;
     /// Saves a value in the plugin's own storage, or removes it with `None`.
     fn store_set(&self, key: &str, value: Option<Value>) -> Result<()>;

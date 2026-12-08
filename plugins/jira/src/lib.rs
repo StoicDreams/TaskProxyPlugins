@@ -8,6 +8,7 @@ mod images;
 mod list;
 mod notify;
 mod pages;
+mod tickets;
 mod views;
 
 use client::Jira;
@@ -106,6 +107,49 @@ impl Plugin for JiraPlugin {
         match Jira::connect(host)? {
             Some(jira) => Ok(notify::list(&jira)?.1),
             None => Ok(Vec::new()),
+        }
+    }
+
+    fn tickets(&self, host: &dyn Host, request: TicketsRequest) -> Result<Vec<Ticket>> {
+        match Jira::connect(host)? {
+            Some(jira) => tickets::list(&jira, &request),
+            None => Ok(Vec::new()),
+        }
+    }
+
+    fn ticket_commit(&self, host: &dyn Host, request: TicketCommitRequest) -> Result<()> {
+        match Jira::connect(host)? {
+            Some(jira) => tickets::commit(&jira, &request),
+            None => Err(Error(String::from(
+                "Sign in to Jira in this project first.",
+            ))),
+        }
+    }
+
+    fn ticket_moves(
+        &self,
+        host: &dyn Host,
+        request: TicketMovesRequest,
+    ) -> Result<Vec<TicketMove>> {
+        match Jira::connect(host)? {
+            Some(jira) => tickets::moves(&jira, &request),
+            None => Ok(Vec::new()),
+        }
+    }
+
+    /// A comment from one of Task Proxy's agents, as the user let it: its markdown as Jira's document.
+    fn ticket_comment(&self, host: &dyn Host, request: TicketCommentRequest) -> Result<()> {
+        let jira = Jira::connect(host)?
+            .ok_or_else(|| Error(String::from("Sign in to Jira in this project first.")))?;
+        tickets::comment(&jira, &request)
+    }
+
+    fn ticket_time(&self, host: &dyn Host, request: TicketTimeRequest) -> Result<()> {
+        match Jira::connect(host)? {
+            Some(jira) => tickets::log_time(&jira, &request),
+            None => Err(Error(String::from(
+                "Sign in to Jira in this project first.",
+            ))),
         }
     }
 

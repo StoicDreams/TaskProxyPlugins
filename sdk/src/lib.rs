@@ -20,15 +20,17 @@ pub mod ui;
 
 pub use host::{GitRemote, GitRepo, Host, HostInfo, HttpRequest, HttpResponse, host_supports};
 pub use protocol::{
-    ActionRequest, ActionResult, BranchInfoRequest, Dialog, FileNotesRequest, HostAction, Message,
-    Navigate, Notification, NotificationLink, NotificationReadRequest, NotificationsRequest,
-    OpenPullRequest, OpenedPull, RenderRequest,
+    ActionRequest, ActionResult, BranchInfoRequest, Dialog, FileNotesRequest, HostAction, LogLines,
+    LogLinesRequest, LogSourceInfo, Message, Navigate, Notification, NotificationLink,
+    NotificationReadRequest, NotificationsRequest, OpenPullRequest, OpenedPull, RenderRequest,
+    Ticket, TicketCommentRequest, TicketCommitRequest, TicketMove, TicketMovesRequest,
+    TicketTimeRequest, TicketsRequest,
 };
 pub use serde_json::{self, Map, Value, json};
 
 /// The newest plugin spec version this SDK speaks. A manifest lists the spec versions a plugin supports as `spec`,
 /// each the lowest patch of its line the plugin needs, which is often lower than this. See `spec/` in this repo.
-pub const SPEC_VERSION: &str = "0.1.5";
+pub const SPEC_VERSION: &str = "0.1.6";
 
 /// What a manifest names as `apiVersion` while it supports spec line 0.1, for Task Proxy 0.1.121 and earlier,
 /// which read no `spec`.
@@ -111,6 +113,49 @@ pub trait Plugin {
     /// sentence the user can act on, such as that the branch isn't pushed yet.
     fn open_pull(&self, _host: &dyn Host, _request: OpenPullRequest) -> Result<OpenedPull> {
         Err(Error::new("This plugin doesn't open pull requests."))
+    }
+
+    /// The user's open tickets matching a search, for linking a commit to, when the manifest contributes `tickets`
+    /// (since spec 0.1.6). Up to 50.
+    fn tickets(&self, _host: &dyn Host, _request: TicketsRequest) -> Result<Vec<Ticket>> {
+        Ok(Vec::new())
+    }
+
+    /// Notes a pushed commit made for a ticket on it, when the manifest contributes `tickets` (since spec 0.1.6).
+    fn ticket_commit(&self, _host: &dyn Host, _request: TicketCommitRequest) -> Result<()> {
+        Err(Error::new("This plugin doesn't link commits to tickets."))
+    }
+
+    /// Where a ticket can be moved now, for moving it once a commit made for it is pushed, when the manifest
+    /// contributes `tickets` (since spec 0.1.6). None by default.
+    fn ticket_moves(
+        &self,
+        _host: &dyn Host,
+        _request: TicketMovesRequest,
+    ) -> Result<Vec<TicketMove>> {
+        Ok(Vec::new())
+    }
+
+    /// Logs time spent on a ticket, when the manifest contributes `tickets` (since spec 0.1.6).
+    fn ticket_time(&self, _host: &dyn Host, _request: TicketTimeRequest) -> Result<()> {
+        Err(Error::new("This plugin doesn't log time to tickets."))
+    }
+
+    /// Adds a comment to a ticket, as one of Task Proxy's agents asks with the user's leave, when the manifest
+    /// contributes `tickets` (since spec 0.1.7).
+    fn ticket_comment(&self, _host: &dyn Host, _request: TicketCommentRequest) -> Result<()> {
+        Err(Error::new("This plugin doesn't comment on tickets."))
+    }
+
+    /// The logs the plugin reads from its service, for the Logs page, when the manifest contributes `logSources` (since
+    /// spec 0.1.7).
+    fn log_sources(&self, _host: &dyn Host) -> Result<Vec<LogSourceInfo>> {
+        Ok(Vec::new())
+    }
+
+    /// A log's new lines since the cursor (its recent ones for `""`), when the manifest contributes `logSources`.
+    fn log_lines(&self, _host: &dyn Host, _request: LogLinesRequest) -> Result<LogLines> {
+        Err(Error::new("This plugin doesn't read logs."))
     }
 
     /// The user closed a notification in the Alerts panel, so it should be marked read.
@@ -210,6 +255,61 @@ macro_rules! export_plugin {
                 let input = $crate::__pdk::input_bytes();
                 respond($crate::run_export(&input, |request| {
                     ($plugin).open_pull(&$crate::host::TaskProxy, request)
+                }))
+            }
+
+            #[unsafe(no_mangle)]
+            pub extern "C" fn tickets() -> i32 {
+                let input = $crate::__pdk::input_bytes();
+                respond($crate::run_export(&input, |request| {
+                    ($plugin).tickets(&$crate::host::TaskProxy, request)
+                }))
+            }
+
+            #[unsafe(no_mangle)]
+            pub extern "C" fn ticket_commit() -> i32 {
+                let input = $crate::__pdk::input_bytes();
+                respond($crate::run_export(&input, |request| {
+                    ($plugin).ticket_commit(&$crate::host::TaskProxy, request)
+                }))
+            }
+
+            #[unsafe(no_mangle)]
+            pub extern "C" fn ticket_moves() -> i32 {
+                let input = $crate::__pdk::input_bytes();
+                respond($crate::run_export(&input, |request| {
+                    ($plugin).ticket_moves(&$crate::host::TaskProxy, request)
+                }))
+            }
+
+            #[unsafe(no_mangle)]
+            pub extern "C" fn ticket_time() -> i32 {
+                let input = $crate::__pdk::input_bytes();
+                respond($crate::run_export(&input, |request| {
+                    ($plugin).ticket_time(&$crate::host::TaskProxy, request)
+                }))
+            }
+
+            #[unsafe(no_mangle)]
+            pub extern "C" fn ticket_comment() -> i32 {
+                let input = $crate::__pdk::input_bytes();
+                respond($crate::run_export(&input, |request| {
+                    ($plugin).ticket_comment(&$crate::host::TaskProxy, request)
+                }))
+            }
+
+            #[unsafe(no_mangle)]
+            pub extern "C" fn log_sources() -> i32 {
+                respond($crate::envelope(
+                    ($plugin).log_sources(&$crate::host::TaskProxy),
+                ))
+            }
+
+            #[unsafe(no_mangle)]
+            pub extern "C" fn log_lines() -> i32 {
+                let input = $crate::__pdk::input_bytes();
+                respond($crate::run_export(&input, |request| {
+                    ($plugin).log_lines(&$crate::host::TaskProxy, request)
                 }))
             }
 
