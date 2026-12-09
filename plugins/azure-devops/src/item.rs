@@ -87,6 +87,7 @@ fn number_property(id: u64, field: &str, label: &str, value: Option<f64>) -> Pro
         label: label.to_string(),
         value: ui::text(value_text(field, value)),
         edit: Some(edit),
+        action: None,
     }
 }
 

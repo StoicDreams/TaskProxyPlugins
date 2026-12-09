@@ -1,6 +1,6 @@
 [package]
 name = "taskproxy-teamdynamix"
-version = "0.1.0"
+version = "0.1.1"
 description = "TeamDynamix for Task Proxy"
 publish = false
 edition.workspace = true

@@ -207,6 +207,10 @@ pub struct Property {
     /// hosts show only the value.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub edit: Option<Node>,
+    /// What clicking the label runs, such as opening a dialog to add to the value, when it has no `edit`. Since spec
+    /// 0.1.7: older hosts show the label as plain text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<Action>,
 }
 
 /// One item of a [`Node::Reorder`].
@@ -525,6 +529,7 @@ pub fn property(label: impl Into<String>, value: Node) -> Property {
         label: label.into(),
         value,
         edit: None,
+        action: None,
     }
 }
 

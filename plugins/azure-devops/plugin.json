@@ -1,7 +1,7 @@
 {
     "id": "azure-devops",
     "name": "Azure DevOps",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "spec": ["0.1.4"],
     "apiVersion": 1,
     "description": "Your Azure Boards work items, with their assignee and estimates changed in place, the team's sprint board, the project's pull requests and pipeline runs, without leaving Task Proxy: commits linked to work items as AB#123, with a comment once pushed, and pull requests opened from Git Across Repos.",

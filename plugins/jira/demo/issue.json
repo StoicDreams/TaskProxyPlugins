@@ -297,6 +297,13 @@
               }
             },
             {
+              "action": {
+                "id": "comment.write",
+                "label": "Add a comment to ATL-142",
+                "params": {
+                  "key": "ATL-142"
+                }
+              },
               "label": "Comment",
               "value": {
                 "children": [
@@ -1133,6 +1140,13 @@
               }
             },
             {
+              "action": {
+                "id": "comment.write",
+                "label": "Add a comment to ATL-120",
+                "params": {
+                  "key": "ATL-120"
+                }
+              },
               "label": "Comment",
               "value": {
                 "children": [

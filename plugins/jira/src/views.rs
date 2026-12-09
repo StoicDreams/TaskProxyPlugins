@@ -208,7 +208,9 @@ fn property(jira: &Jira, fields: &Fields, issue: &Value, real: &str, label: &str
         return property;
     }
     if real == "comment" {
-        return ui::property(label, images::comments(jira, key, &value));
+        let mut property = ui::property(label, images::comments(jira, key, &value));
+        property.action = Some(list::write_comment(key));
+        return property;
     }
     ui::property(label, fields::value_node(real, &value))
 }
@@ -1251,6 +1253,45 @@ mod tests {
         assert_eq!(fields[0].value, json!("As a user"));
         assert_eq!(submit.id, "cell.save");
         assert_eq!(submit.params["key"], "P-2");
+    }
+
+    #[test]
+    fn clicking_the_comment_label_opens_a_dialog_to_add_a_comment() {
+        let host = FakeHost::connected();
+        host.answer("GET", "/rest/api/3/field", 200, sample_fields());
+        host.answer(
+            "GET",
+            "/rest/api/3/issue/P-3?fields=comment,summary,issuetype,parent,status,subtasks,issuelinks",
+            200,
+            json!({ "key": "P-3", "fields": {
+                "summary": "Fix login", "issuetype": { "name": "Task" },
+                "comment": { "comments": [] }
+            } }),
+        );
+        let jira = Jira::connect(&host).unwrap().unwrap();
+        let fields = Fields::load(&jira).unwrap();
+        let view = View {
+            id: "v".into(),
+            name: "V".into(),
+            layers: vec![vec!["comment".into()]],
+            subtasks: Vec::new(),
+            links: Vec::new(),
+        };
+        let (_, sections) = layers(&jira, &fields, &view, "P-3").unwrap();
+        let Node::Section { children, .. } = &sections[0] else {
+            panic!()
+        };
+        let Node::Properties { items } = &children[0] else {
+            panic!()
+        };
+        assert_eq!(items[0].label, "Comment");
+        assert!(items[0].edit.is_none());
+        let action = items[0]
+            .action
+            .as_ref()
+            .expect("the label opens the comment dialog");
+        assert_eq!(action.id, "comment.write");
+        assert_eq!(action.params["key"], "P-3");
     }
 
     #[test]

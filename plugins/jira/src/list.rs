@@ -1267,6 +1267,11 @@ pub fn mentions(request: &ActionRequest, name: &str) -> Vec<(String, String)> {
         .unwrap_or_default()
 }
 
+/// Opens a dialog that adds a comment to the issue, as clicking an issue's Comment label does.
+pub fn write_comment(key: &str) -> Action {
+    Action::new("comment.write", format!("Add a comment to {}", key)).param("key", key)
+}
+
 fn comments_dialog(jira: &Jira, key: &str) -> Result<Node> {
     let found = jira.get(&format!(
         "issue/{}/comment?orderBy=created&maxResults=100",
@@ -1853,6 +1858,29 @@ pub fn action(jira: &Jira, request: &ActionRequest) -> Result<Option<ActionResul
                 theme: "success".into(),
             });
             result
+        }
+        "comment.write" => ActionResult::dialog(
+            format!("{} · Add a Comment", key),
+            ui::form(
+                vec![comment_field(key, "Comment").required()],
+                Action::new("comment.add", "Comment").param("key", key),
+            ),
+        ),
+        "comment.add" => {
+            let body = form_text(request, "body");
+            if body.is_empty() {
+                return Ok(Some(
+                    ActionResult::default().with_message("Write a comment first.", "warning"),
+                ));
+            }
+            jira.post(
+                &format!("issue/{}/comment", encode(key)),
+                &json!({ "body": adf::from_markdown_with_mentions(body, &mentions(request, "body")) }),
+            )?;
+            ActionResult::default()
+                .and_close()
+                .and_refresh()
+                .with_message(format!("Comment added to {}.", key), "success")
         }
         "users.suggest" => ActionResult::options(suggest_people(jira, key, param(p, "query"))?),
         _ => return Ok(None),
@@ -3036,5 +3064,48 @@ mod tests {
                 "{\"attrs\":{\"id\":\"sam-1\",\"text\":\"@Sam Lee\"},\"type\":\"mention\"}"
             )
         );
+    }
+
+    #[test]
+    fn the_comment_dialog_adds_a_comment_then_closes_and_refreshes() {
+        let host = connected();
+        host.answer("POST", "/rest/api/3/issue/P-1/comment", 201, json!({}));
+        let jira = Jira::connect(&host).unwrap().unwrap();
+        let run = |name: &str, params: Value, form: Value| {
+            action(&jira, &request("issues", name, params, form, json!({})))
+                .unwrap()
+                .unwrap()
+        };
+        let opened = run("comment.write", json!({ "key": "P-1" }), json!({}));
+        let dialog = opened.dialog.unwrap();
+        assert_eq!(dialog.title, "P-1 · Add a Comment");
+        let Node::Form { fields, submit, .. } = &dialog.ui else {
+            panic!("the dialog is a comment form")
+        };
+        assert_eq!(fields[0].name, "body");
+        assert_eq!(submit.id, "comment.add");
+        assert_eq!(submit.params["key"], "P-1");
+
+        let empty = run(
+            "comment.add",
+            json!({ "key": "P-1" }),
+            json!({ "body": "  " }),
+        );
+        assert!(!empty.close_dialog && !empty.refresh);
+        assert!(host.sent.borrow().iter().all(|sent| sent.method != "POST"));
+
+        let added = run(
+            "comment.add",
+            json!({ "key": "P-1" }),
+            json!({ "body": "Over to you @Sam Lee", "body.mentions": { "@Sam Lee": "sam-1" } }),
+        );
+        assert!(added.close_dialog && added.refresh);
+        assert_eq!(added.message.unwrap().text, "Comment added to P-1.");
+        let sent = host.sent.borrow();
+        let post = sent
+            .iter()
+            .find(|sent| sent.method == "POST" && sent.url.ends_with("/issue/P-1/comment"))
+            .unwrap();
+        assert!(post.body.as_ref().unwrap().contains("\"type\":\"mention\""));
     }
 }
