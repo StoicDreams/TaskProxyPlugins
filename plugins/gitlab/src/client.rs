@@ -1,7 +1,7 @@
 //! Talks to GitLab's REST API (v4) with the user's personal access token, on gitlab.com or the user's own GitLab
 //! (the Server setting, a server variable, spec 0.1.7), for the project the project's git remotes name there
 //! (`host/group/sub/project`, over https or SSH).
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use taskproxy_plugin_sdk::{Error, Host, HttpRequest, HttpResponse, Result, Value};
 
 pub const TOKEN: &str = "gitlab_token";
@@ -75,10 +75,14 @@ impl Project {
                 .or_else(|| rest.strip_prefix('/'))?;
             rest.to_string()
         } else {
-            let rest = url.strip_prefix("https://")?;
-            // (A user name or token before the host, as `oauth2:x@gitlab.com`, left out)
-            let rest = rest.rsplit_once('@').map(|(_, r)| r).unwrap_or(rest);
-            rest.strip_prefix(&format!("{with_port}/"))?.to_string()
+            let (host, path) = url.strip_prefix("https://")?.split_once('/')?;
+            // (A user name or token before the host, as `oauth2:x@gitlab.com`, left out; an `@` after the host is
+            // part of another server's path, not a host)
+            let host = host.rsplit_once('@').map(|(_, h)| h).unwrap_or(host);
+            if !host.eq_ignore_ascii_case(&with_port) {
+                return None;
+            }
+            path.to_string()
         };
         let path = rest.trim_end_matches(".git").trim_matches('/').to_string();
         (path.split('/').count() >= 2 && path.split('/').all(|p| !p.is_empty()))
@@ -129,6 +133,10 @@ pub fn encode(text: &str) -> String {
 pub struct GitLab<'a> {
     pub host: &'a dyn Host,
     token: String,
+    /// How many more images this call asks GitLab for, and how much more of them it keeps (as base64), whichever
+    /// pieces of markdown they are in: see `images::markdown`.
+    pub images_left: Cell<usize>,
+    pub image_room: Cell<usize>,
 }
 
 impl<'a> GitLab<'a> {
@@ -140,7 +148,12 @@ impl<'a> GitLab<'a> {
             .var(TOKEN)?
             .map(|t| t.trim().to_string())
             .filter(|t| !t.is_empty())
-            .map(|token| GitLab { host, token }))
+            .map(|token| GitLab {
+                host,
+                token,
+                images_left: Cell::new(crate::images::CALL_IMAGES),
+                image_room: Cell::new(crate::images::CALL_BASE64),
+            }))
     }
 
     /// The GitLab project of the open project: the selected repo's first, else any repo's.
@@ -168,7 +181,8 @@ impl<'a> GitLab<'a> {
             })
     }
 
-    /// Sends a request with the token, only ever to gitlab.com, and turns GitLab's refusals into sentences.
+    /// Sends a request with the token, only ever to the server this call talks to, and turns GitLab's refusals into
+    /// sentences.
     fn answer(&self, request: HttpRequest) -> Result<HttpResponse> {
         if !on_server(&request.url) {
             return Err(Error(format!(
@@ -280,6 +294,25 @@ mod tests {
         assert_eq!(
             project.api("issues?state=opened"),
             "https://gitlab.com/api/v4/projects/acme%2Fshop%2Fweb/issues?state=opened"
+        );
+    }
+
+    /// A remote on another server whose path names this one isn't this server's project.
+    #[test]
+    fn another_servers_path_naming_this_server_is_not_its_project() {
+        assert_eq!(
+            Project::parse("https://example.com/me@gitlab.com/acme/shop.git"),
+            None
+        );
+        assert_eq!(
+            Project::parse("https://example.com/@gitlab.com/acme/shop"),
+            None
+        );
+        assert_eq!(
+            Project::parse("https://GitLab.com/acme/shop.git"),
+            Some(Project {
+                path: String::from("acme/shop")
+            })
         );
     }
 

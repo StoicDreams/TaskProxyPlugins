@@ -127,6 +127,11 @@ fn apply(value: String, filter: &str, problems: &mut Vec<String>) -> String {
 
 /// Removes what git does not allow in a branch name, such as spaces, `..`, and `~^:?*[\`.
 pub fn clean(name: &str) -> String {
+    // `@{` goes first, and until none is left, so taking it out can't bring two dots or another `@{` together.
+    let mut name = name.to_string();
+    while name.contains("@{") {
+        name = name.replace("@{", "");
+    }
     let mut out = String::new();
     for c in name.chars() {
         let c = if c.is_whitespace() { '-' } else { c };
@@ -139,12 +144,15 @@ pub fn clean(name: &str) -> String {
         }
         out.push(c);
     }
-    let mut out = out.replace("@{", "");
-    while out.ends_with(".lock") {
-        out.truncate(out.len() - ".lock".len());
-    }
     out.split('/')
-        .map(|part| part.trim_matches(['.', '-']))
+        .map(|part| {
+            // No part may end in `.lock`, or start or end with a dot or a dash, whatever was cut before it.
+            let mut part = part.trim_matches(['.', '-']);
+            while let Some(shorter) = part.strip_suffix(".lock") {
+                part = shorter.trim_end_matches(['.', '-']);
+            }
+            part
+        })
         .filter(|part| !part.is_empty())
         .collect::<Vec<_>>()
         .join("/")
@@ -439,6 +447,11 @@ mod tests {
         assert_eq!(clean("a..b//c--d.lock"), "a.b/c-d");
         assert_eq!(clean("/-x-/"), "x");
         assert_eq!(clean("x@{y"), "xy");
+        // What is taken out never leaves two dots, a `@{`, or a `.lock` ending behind.
+        assert_eq!(clean("a.@{.b"), "a.b");
+        assert_eq!(clean("a@@{{b"), "ab");
+        assert_eq!(clean("a.lock."), "a");
+        assert_eq!(clean("a.lock/b"), "a/b");
         // An issue with no parent leaves no empty part.
         let mut issue = IssueParts::sample();
         issue.parent.clear();

@@ -356,10 +356,11 @@ fn pipelines_page(az: &AzureDevOps, repo: &Repo) -> Result<Node> {
                 cells: vec![
                     ui::badge(result, theme),
                     ui::text(b["definition"]["name"].as_str().unwrap_or_default()),
-                    if url.is_empty() {
-                        ui::text(number)
-                    } else {
+                    // (Opened only where the address is Azure DevOps' own: it comes from the answer)
+                    if client::is_azure_address(&url) {
                         open(&url, &number)
+                    } else {
+                        ui::text(number)
                     },
                     ui::muted(
                         b["sourceBranch"]
@@ -395,7 +396,8 @@ fn pipelines_page(az: &AzureDevOps, repo: &Repo) -> Result<Node> {
 pub fn commit_comment(request: &TicketCommitRequest) -> String {
     let short: String = request.commit.chars().take(7).collect();
     let id = match &request.url {
-        Some(url) if !url.is_empty() => format!(
+        // (Linked only to a web address: the comment is HTML, where any other kind could run on a click)
+        Some(url) if url.starts_with("https://") || url.starts_with("http://") => format!(
             "<a href=\"{}\">{}</a>",
             escape(url).replace('"', "&quot;"),
             escape(&short)
@@ -577,7 +579,7 @@ impl Plugin for AzureDevOpsPlugin {
         if request.text.trim().is_empty() {
             return Err(Error::new("The comment is empty."));
         }
-        let text = escape(request.text.trim()).replace('\n', "<br>");
+        let text = escape(request.text.trim());
         az.post(
             repo.api(&format!("wit/workItems/{id}/comments"))
                 .replace("api-version=7.1", "api-version=7.1-preview.4"),
@@ -600,9 +602,12 @@ impl Plugin for AzureDevOpsPlugin {
                 .and_then(Value::as_f64)
         };
         let done = field("Microsoft.VSTS.Scheduling.CompletedWork").unwrap_or(0.0) + hours;
-        let mut patch = vec![
-            json!({ "op": "add", "path": "/fields/Microsoft.VSTS.Scheduling.CompletedWork", "value": (done * 100.0).round() / 100.0 }),
-        ];
+        let mut patch = Vec::new();
+        // (Refused when the work item changed since it was read, so hours someone else just logged aren't lost)
+        if let Some(rev) = item["rev"].as_u64() {
+            patch.push(json!({ "op": "test", "path": "/rev", "value": rev }));
+        }
+        patch.push(json!({ "op": "add", "path": "/fields/Microsoft.VSTS.Scheduling.CompletedWork", "value": (done * 100.0).round() / 100.0 }));
         if let Some(left) =
             field("Microsoft.VSTS.Scheduling.RemainingWork").filter(|_| request.lower_remaining)
         {
@@ -1017,6 +1022,66 @@ mod tests {
             "{}",
             commit_comment(&request)
         );
+    }
+
+    /// Time is added to the work item as it was read: one changed since is refused by Azure DevOps, not overwritten.
+    #[test]
+    fn time_is_added_only_to_the_work_item_as_it_was_read() {
+        let host = FakeHost::connected();
+        host.answer("GET", "wit/workitems/42", 200, json!({ "id": 42, "rev": 7, "fields": { "Microsoft.VSTS.Scheduling.CompletedWork": 1.0 } }));
+        host.answer("PATCH", "wit/workitems/42", 200, json!({ "id": 42 }));
+        AzureDevOpsPlugin
+            .ticket_time(
+                &host,
+                TicketTimeRequest {
+                    key: String::from("42"),
+                    seconds: 3600,
+                    started: 0,
+                    comment: String::new(),
+                    lower_remaining: true,
+                },
+            )
+            .unwrap();
+        let patch: Value =
+            serde_json::from_str(host.sent.borrow().last().unwrap().body.as_deref().unwrap())
+                .unwrap();
+        assert_eq!(
+            patch,
+            json!([
+                { "op": "test", "path": "/rev", "value": 7 },
+                { "op": "add", "path": "/fields/Microsoft.VSTS.Scheduling.CompletedWork", "value": 2.0 }
+            ])
+        );
+    }
+
+    /// A run's address and a commit's are only linked when they are web addresses, a run's Azure DevOps' own.
+    #[test]
+    fn addresses_from_answers_and_remotes_are_linked_only_when_safe() {
+        let host = FakeHost::connected();
+        host.answer("GET", "build/builds", 200, json!({ "value": [
+            { "buildNumber": "1", "status": "completed", "result": "succeeded", "definition": { "name": "CI" }, "_links": { "web": { "href": "https://evil.example/_build/results?buildId=1" } } },
+            { "buildNumber": "2", "status": "completed", "result": "succeeded", "definition": { "name": "CI" }, "_links": { "web": { "href": "https://dev.azure.com/acme/Shop/_build/results?buildId=2" } } }
+        ] }));
+        let page = serde_json::to_string(
+            &AzureDevOpsPlugin
+                .render(
+                    &host,
+                    RenderRequest {
+                        page: String::from("pipelines"),
+                        params: Default::default(),
+                    },
+                )
+                .unwrap(),
+        )
+        .unwrap();
+        assert!(!page.contains("evil.example"), "{page}");
+        assert!(page.contains("buildId=2"), "{page}");
+        let request = TicketCommitRequest {
+            commit: String::from("abc"),
+            url: Some(String::from("javascript:alert(1)")),
+            ..Default::default()
+        };
+        assert_eq!(commit_comment(&request), "Commit abc: ");
     }
 
     /// A work item moves to one of its type's other states once its commit is noted.

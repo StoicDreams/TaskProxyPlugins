@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["sdk", "test-plugin", "plugins/jira", "plugins/github", "plugins/azure-devops", "plugins/gitlab", "plugins/teamdynamix"]
+members = ["sdk", "test-plugin", "plugins/jira", "plugins/github", "plugins/azure-devops", "plugins/gitlab", "plugins/teamdynamix", "theme-check"]
 
 [workspace.package]
 edition = "2024"

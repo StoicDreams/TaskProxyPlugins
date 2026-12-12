@@ -84,6 +84,45 @@ pub struct OpenedPull {
     pub existing: bool,
 }
 
+/// What [`crate::Plugin::create_release`] is asked (since spec 0.1.7): a release of a repo, with its tag and notes.
+/// Host calls made for it answer for the project it's for.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateReleaseRequest {
+    /// The repo's folder relative to the project, `""` for the project's own, as `gitRemotes` names it.
+    #[serde(default)]
+    pub repo: String,
+    /// The tag, made by the service at `target` when the repository doesn't have it yet.
+    pub tag: String,
+    /// The release's name, or `""` for the tag.
+    #[serde(default)]
+    pub name: String,
+    /// The notes, markdown.
+    #[serde(default)]
+    pub body: String,
+    /// The branch or commit a new tag is made at, or `None` for the repository's default branch.
+    #[serde(default)]
+    pub target: Option<String>,
+    /// Made as a draft, published on the service once checked, where it has drafts.
+    #[serde(default)]
+    pub draft: bool,
+    #[serde(default)]
+    pub prerelease: bool,
+}
+
+/// The release [`CreateReleaseRequest`] made.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct CreatedRelease {
+    pub name: String,
+    pub tag: String,
+    /// Its web address, which Task Proxy offers to open in the browser.
+    pub url: String,
+    /// It was made as a draft.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub draft: bool,
+}
+
 /// What [`crate::Plugin::tickets`] is asked: the user's search, `""` for all of their open tickets.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct TicketsRequest {

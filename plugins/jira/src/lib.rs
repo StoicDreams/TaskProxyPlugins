@@ -182,6 +182,8 @@ pub mod testing {
         pub store: RefCell<HashMap<String, Value>>,
         pub files: RefCell<HashMap<String, String>>,
         pub project_open: Cell<bool>,
+        /// Refuses to write the project's files, as when the folder can't be written.
+        pub fail_file_writes: Cell<bool>,
         pub now: Cell<u64>,
         /// The spec version `host_info` reports. `None` answers with an error, as Task Proxy 0.1.121 does.
         pub spec: RefCell<Option<String>>,
@@ -251,6 +253,9 @@ pub mod testing {
         fn project_file_write(&self, path: &str, text: &str) -> Result<()> {
             if !self.project_open.get() {
                 return Err(Error::new("No project is open."));
+            }
+            if self.fail_file_writes.get() {
+                return Err(Error::new("The file could not be written."));
             }
             self.files
                 .borrow_mut()

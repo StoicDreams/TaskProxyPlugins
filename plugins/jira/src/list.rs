@@ -229,7 +229,8 @@ fn chosen(params: &Map<String, Value>, name: &str) -> Vec<String> {
     }
 }
 
-fn quote(text: &str) -> String {
+/// Text as a JQL string, its quotes and backslashes escaped, so nothing in it reads as JQL.
+pub(crate) fn quote(text: &str) -> String {
     format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
@@ -541,10 +542,11 @@ pub(crate) fn cell(fields: &Fields, real: &str, label: &str, issue: Option<&Valu
     }
 }
 
-fn cached(host: &dyn Host, key: &str, site: &str, max_age: u64) -> Result<Option<Value>> {
+/// What was kept under `key` for this sign-in (`account`: the site and email), while it is newer than `max_age`.
+fn cached(host: &dyn Host, key: &str, account: &str, max_age: u64) -> Result<Option<Value>> {
     let now = host.now_ms()?;
     Ok(host.store_get(key)?.filter(|cached| {
-        cached.get("site").and_then(Value::as_str) == Some(site)
+        cached.get("site").and_then(Value::as_str) == Some(account)
             && cached
                 .get("at")
                 .and_then(Value::as_u64)
@@ -627,8 +629,12 @@ fn sprints(jira: &Jira, project: Option<&str>) -> Vec<Choice> {
 
 /// The choices for each filter, kept for an hour since they rarely change.
 fn filter_options(jira: &Jira) -> Result<Map<String, Value>> {
-    if let Some(cached) = cached(jira.host, FILTER_OPTIONS_KEY, &jira.site, FILTER_OPTIONS_MS)?
-        && let Some(options) = cached.get("options").and_then(Value::as_object)
+    if let Some(cached) = cached(
+        jira.host,
+        FILTER_OPTIONS_KEY,
+        &jira.account,
+        FILTER_OPTIONS_MS,
+    )? && let Some(options) = cached.get("options").and_then(Value::as_object)
     {
         return Ok(options.clone());
     }
@@ -683,14 +689,14 @@ fn filter_options(jira: &Jira) -> Result<Map<String, Value>> {
     options.insert("sprint".into(), serde_json::to_value(sprint_choices)?);
     jira.host.store_set(
         FILTER_OPTIONS_KEY,
-        Some(json!({ "site": jira.site, "at": jira.host.now_ms()?, "options": options })),
+        Some(json!({ "site": jira.account, "at": jira.host.now_ms()?, "options": options })),
     )?;
     Ok(options)
 }
 
 /// The site's people, for the Assignee filter, kept for a day.
 fn people(jira: &Jira) -> Result<Vec<Choice>> {
-    if let Some(cached) = cached(jira.host, USERS_KEY, &jira.site, USERS_MS)?
+    if let Some(cached) = cached(jira.host, USERS_KEY, &jira.account, USERS_MS)?
         && let Ok(list) = serde_json::from_value::<Vec<Choice>>(cached["list"].clone())
     {
         return Ok(list);
@@ -715,7 +721,7 @@ fn people(jira: &Jira) -> Result<Vec<Choice>> {
     list.sort_by_key(|choice| choice.label.to_lowercase());
     jira.host.store_set(
         USERS_KEY,
-        Some(json!({ "site": jira.site, "at": jira.host.now_ms()?, "list": list })),
+        Some(json!({ "site": jira.account, "at": jira.host.now_ms()?, "list": list })),
     )?;
     Ok(list)
 }
@@ -1818,10 +1824,12 @@ pub fn action(jira: &Jira, request: &ActionRequest) -> Result<Option<ActionResul
                     Value::Null
                 } else {
                     // The images the field had come back where the markdown still names them.
+                    // When the field can't be read, nothing is saved: saving without it would replace every
+                    // image with its name.
                     let original = jira
-                        .get(&format!("issue/{}?fields={}", encode(key), encode(real)))
-                        .ok()
-                        .and_then(|issue| issue.pointer(&format!("/fields/{}", real)).cloned())
+                        .get(&format!("issue/{}?fields={}", encode(key), encode(real)))?
+                        .pointer(&format!("/fields/{}", real))
+                        .cloned()
                         .unwrap_or(Value::Null);
                     adf::from_markdown_keeping_media(text, &original)
                 }
@@ -2934,6 +2942,72 @@ mod tests {
         let sent = host.sent.borrow();
         let put = sent.iter().find(|sent| sent.method == "PUT").unwrap();
         assert!(put.body.as_ref().unwrap().contains("\"type\":\"doc\""));
+    }
+
+    /// A description that can't be read back isn't saved over: its images would be replaced by their names.
+    #[test]
+    fn a_description_is_not_saved_when_its_images_cant_be_read() {
+        let host = connected();
+        host.answer(
+            "GET",
+            "/rest/api/3/issue/P-1",
+            500,
+            json!({ "errorMessages": ["Try again"] }),
+        );
+        host.answer("PUT", "/rest/api/3/issue/P-1", 204, Value::Null);
+        let jira = Jira::connect(&host).unwrap().unwrap();
+        let saved = action(
+            &jira,
+            &request(
+                "issues",
+                "cell.save",
+                json!({ "key": "P-1", "field": "description" }),
+                json!({ "value": "Before\n\n![login.png](media-0)" }),
+                json!({}),
+            ),
+        );
+        assert!(saved.is_err());
+        assert!(host.sent.borrow().iter().all(|sent| sent.method != "PUT"));
+    }
+
+    /// What is kept for a sign-in (its projects, its people) isn't shown to another email on the same site.
+    #[test]
+    fn another_email_on_the_same_site_reads_its_own_projects_and_people() {
+        let mut host = connected();
+        host.answer(
+            "GET",
+            "/rest/api/3/users/search",
+            200,
+            json!([{ "accountId": "sam", "displayName": "Sam Lee", "accountType": "atlassian" }]),
+        );
+        let asked = |host: &FakeHost, path: &str| {
+            host.sent
+                .borrow()
+                .iter()
+                .filter(|sent| sent.url.contains(path))
+                .count()
+        };
+        {
+            let jira = Jira::connect(&host).unwrap().unwrap();
+            filter_options(&jira).unwrap();
+            people(&jira).unwrap();
+            filter_options(&jira).unwrap();
+            people(&jira).unwrap();
+        }
+        assert_eq!(
+            (asked(&host, "project/search"), asked(&host, "users/search")),
+            (1, 1),
+            "kept for the same sign-in"
+        );
+        host.vars
+            .insert(crate::client::EMAIL.to_string(), "other@team.com".into());
+        let jira = Jira::connect(&host).unwrap().unwrap();
+        filter_options(&jira).unwrap();
+        people(&jira).unwrap();
+        assert_eq!(
+            (asked(&host, "project/search"), asked(&host, "users/search")),
+            (2, 2)
+        );
     }
 
     #[test]

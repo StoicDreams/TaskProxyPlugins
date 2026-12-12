@@ -127,24 +127,34 @@ fn split_flow(inner: &str) -> Vec<String> {
         .collect()
 }
 
+/// How deep lists and maps are read inside one another, on a line or by indentation. A workflow's inputs are a few
+/// levels down, and a file nested deeper than this is not one a person wrote, so what is deeper is left out rather
+/// than followed until the stack runs out.
+const MOST_DEPTH: usize = 64;
+
 /// A value written on the key's own line.
 fn inline(text: &str) -> Yaml {
+    inline_at(text, 0)
+}
+
+/// A value written on one line, `depth` flow lists or maps down. One nested past [`MOST_DEPTH`] is kept as its text.
+fn inline_at(text: &str, depth: usize) -> Yaml {
     let text = text.trim();
     if text.is_empty() || text == "~" || text == "null" {
         Yaml::Null
-    } else if text.starts_with('[') && text.ends_with(']') {
+    } else if depth < MOST_DEPTH && text.starts_with('[') && text.ends_with(']') {
         Yaml::List(
             split_flow(&text[1..text.len() - 1])
                 .iter()
-                .map(|part| inline(part))
+                .map(|part| inline_at(part, depth + 1))
                 .collect(),
         )
-    } else if text.starts_with('{') && text.ends_with('}') {
+    } else if depth < MOST_DEPTH && text.starts_with('{') && text.ends_with('}') {
         Yaml::Map(
             split_flow(&text[1..text.len() - 1])
                 .iter()
                 .filter_map(|part| split_key(part))
-                .map(|(key, value)| (key, inline(&value)))
+                .map(|(key, value)| (key, inline_at(&value, depth + 1)))
                 .collect(),
         )
     } else {
@@ -172,6 +182,8 @@ fn split_key(text: &str) -> Option<(String, String)> {
 struct Parser {
     lines: Vec<Line>,
     at: usize,
+    /// How many blocks deep the block being read is.
+    depth: usize,
 }
 
 impl Parser {
@@ -191,7 +203,30 @@ impl Parser {
         }
     }
 
+    /// Reads a list or map one level deeper. One nested past [`MOST_DEPTH`] is too deep to be a workflow's inputs:
+    /// its lines, those indented as far as it or further, are passed over, not read.
+    fn nested(&mut self, indent: usize, read: fn(&mut Parser, usize) -> Yaml) -> Yaml {
+        if self.depth >= MOST_DEPTH {
+            while self.peek().is_some_and(|line| line.indent >= indent) {
+                self.at += 1;
+            }
+            return Yaml::Null;
+        }
+        self.depth += 1;
+        let value = read(self, indent);
+        self.depth -= 1;
+        value
+    }
+
     fn list(&mut self, indent: usize) -> Yaml {
+        self.nested(indent, Parser::list_items)
+    }
+
+    fn map(&mut self, indent: usize) -> Yaml {
+        self.nested(indent, Parser::map_entries)
+    }
+
+    fn list_items(&mut self, indent: usize) -> Yaml {
         let mut items = Vec::new();
         while let Some(line) = self.peek() {
             if line.indent != indent || !is_item(&line.text) {
@@ -215,7 +250,7 @@ impl Parser {
         Yaml::List(items)
     }
 
-    fn map(&mut self, indent: usize) -> Yaml {
+    fn map_entries(&mut self, indent: usize) -> Yaml {
         let mut entries = Vec::new();
         while let Some(line) = self.peek() {
             if line.indent != indent || is_item(&line.text) {
@@ -291,6 +326,7 @@ pub fn parse(source: &str) -> Yaml {
     let mut parser = Parser {
         lines: lines(source),
         at: 0,
+        depth: 0,
     };
     let first = parser.peek().map(|line| line.indent).unwrap_or(0);
     parser.block(first)
@@ -497,6 +533,48 @@ jobs:
         assert_eq!(dispatch_inputs("on: push\n"), None);
         assert_eq!(dispatch_inputs("name: no triggers\n"), None);
         assert_eq!(dispatch_inputs(""), None);
+    }
+
+    /// How deep a value's lists and maps go inside one another.
+    fn depth_of(value: &Yaml) -> usize {
+        match value {
+            Yaml::Map(entries) => 1 + entries.iter().map(|(_, v)| depth_of(v)).max().unwrap_or(0),
+            Yaml::List(items) => 1 + items.iter().map(depth_of).max().unwrap_or(0),
+            _ => 0,
+        }
+    }
+
+    /// A file nested without end, on one line or by indentation, is read to a fixed depth and no further, and the
+    /// inputs written before it are still found.
+    #[test]
+    fn nesting_without_end_is_read_to_a_fixed_depth() {
+        let deep = 20_000;
+        let flow = format!(
+            "on:\n  workflow_dispatch:\n    inputs:\n      level:\n        options: {}x{}\n",
+            "[".repeat(deep),
+            "]".repeat(deep)
+        );
+        assert!(depth_of(&parse(&flow)) <= MOST_DEPTH * 2);
+        assert_eq!(dispatch_inputs(&flow).unwrap()[0].name, "level");
+        let flow_maps = format!("a: {}b: 1{}\n", "{b: ".repeat(deep), "}".repeat(deep));
+        assert!(depth_of(&parse(&flow_maps)) <= MOST_DEPTH * 2);
+
+        let mut blocks = String::from("on: workflow_dispatch\njobs:\n");
+        for level in 1..=600 {
+            blocks.push_str(&format!("{}k:\n", " ".repeat(level)));
+        }
+        blocks.push_str("after: here\n");
+        let read = parse(&blocks);
+        assert!(depth_of(&read) <= MOST_DEPTH);
+        assert_eq!(read.get("after"), Some(&Yaml::Text("here".into())));
+        assert_eq!(dispatch_inputs(&blocks), Some(Vec::new()));
+
+        // A list at its key's indent whose items start maps goes a level deeper with each line, without a block.
+        let mut items = String::from("a:\n");
+        for level in 0..600 {
+            items.push_str(&format!("{}- k:\n", "  ".repeat(level)));
+        }
+        assert!(depth_of(&parse(&items)) <= MOST_DEPTH);
     }
 
     #[test]

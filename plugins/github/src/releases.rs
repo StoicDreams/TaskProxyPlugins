@@ -4,10 +4,13 @@
 use crate::cache;
 use crate::client::GitHub;
 use crate::repo::{self, Slug};
-use crate::util::{form, form_bool, form_raw, list, number, param, params, text, when};
+use crate::util::{form, form_bool, form_raw, list, number, param, params, text, valid_ref, when};
 use crate::{go_to, open_on_github, side};
 use taskproxy_plugin_sdk::ui::{self, Action, Column, Field, FieldKind, Node, TableRow};
-use taskproxy_plugin_sdk::{ActionRequest, ActionResult, Error, Map, Result, Value, json};
+use taskproxy_plugin_sdk::{
+    ActionRequest, ActionResult, CreateReleaseRequest, CreatedRelease, Error, Map, Result, Value,
+    json,
+};
 
 const PER_PAGE: u64 = 20;
 
@@ -295,13 +298,35 @@ under short headings such as New, Improved, and Fixed, put the biggest change fi
 them in plain words, and keep each pull request's link or number. Answer with the notes alone, in GitHub markdown. \
 Don't invent changes that aren't in the notes.";
 
-fn valid_ref(text: &str) -> bool {
-    !text.is_empty()
-        && text.len() <= 250
-        && !text.contains("..")
-        && text
-            .chars()
-            .all(|c| !c.is_whitespace() && !c.is_control() && !"~^:?*[\\".contains(c))
+/// A release made from Task Proxy's Release tab (the spec's `create_release`), with its notes as written there: a
+/// draft when asked, the tag made at `target` (the default branch) when the repository doesn't have it.
+pub fn create(github: &GitHub, request: &CreateReleaseRequest) -> Result<CreatedRelease> {
+    let tag = request.tag.trim();
+    let target = request
+        .target
+        .as_deref()
+        .map(str::trim)
+        .filter(|t| !t.is_empty());
+    if !valid_ref(tag) || target.is_some_and(|t| !valid_ref(t)) {
+        return Err(Error::new("Name the release's tag, such as v2.4.0."));
+    }
+    let slug = repo::context_of_folder(github.host, &request.repo)?
+        .slug()
+        .clone();
+    let name = Some(request.name.trim())
+        .filter(|n| !n.is_empty())
+        .unwrap_or(tag);
+    let mut body = json!({ "tag_name": tag, "name": name, "body": request.body, "draft": request.draft, "prerelease": request.prerelease });
+    if let Some(target) = target {
+        body["target_commitish"] = json!(target);
+    }
+    let created = github.post(&slug.api("releases"), &body)?;
+    Ok(CreatedRelease {
+        name: text(&created, "/name"),
+        tag: text(&created, "/tag_name"),
+        url: text(&created, "/html_url"),
+        draft: created.get("draft") == Some(&json!(true)),
+    })
 }
 
 pub fn action(github: &GitHub, request: &ActionRequest) -> Result<Option<ActionResult>> {
@@ -453,6 +478,50 @@ mod tests {
             "target_commitish": "main", "author": { "login": "octo-dev" }, "created_at": "2026-11-11T12:00:00Z",
             "published_at": if draft { Value::Null } else { json!("2026-11-01T12:00:00Z") }, "body": "## Fixed\n- Login",
             "html_url": format!("https://github.com/acme/app/releases/tag/{}", tag) })
+    }
+
+    /// Task Proxy's Release tab makes a release with its notes, as a draft when asked; a tag that can't be one is
+    /// refused before anything is sent.
+    #[test]
+    fn a_release_is_made_with_the_notes_written_in_task_proxy() {
+        let host = connected();
+        host.answer(
+            "POST",
+            "/repos/acme/app/releases",
+            201,
+            json!({ "id": 9, "name": "v2.4.0", "tag_name": "v2.4.0", "draft": true, "html_url": "https://github.com/acme/app/releases/tag/v2.4.0" }),
+        );
+        let github = GitHub::connect(&host).unwrap().unwrap();
+        let ask = CreateReleaseRequest {
+            repo: String::new(),
+            tag: String::from("v2.4.0"),
+            name: String::new(),
+            body: String::from("### Fixed\n\n- Login"),
+            target: None,
+            draft: true,
+            prerelease: false,
+        };
+        let made = create(&github, &ask).unwrap();
+        assert_eq!(
+            made,
+            CreatedRelease {
+                name: "v2.4.0".into(),
+                tag: "v2.4.0".into(),
+                url: "https://github.com/acme/app/releases/tag/v2.4.0".into(),
+                draft: true
+            }
+        );
+        assert_eq!(
+            host.sent_body("POST", "/repos/acme/app/releases").unwrap(),
+            json!({ "tag_name": "v2.4.0", "name": "v2.4.0", "body": "### Fixed\n\n- Login", "draft": true, "prerelease": false })
+        );
+        let posts = host.sent_paths().len();
+        let bad = CreateReleaseRequest {
+            tag: String::from("v 2"),
+            ..ask
+        };
+        assert!(create(&github, &bad).is_err());
+        assert_eq!(host.sent_paths().len(), posts, "nothing sent");
     }
 
     #[test]

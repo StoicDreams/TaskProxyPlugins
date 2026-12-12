@@ -10,6 +10,11 @@ use taskproxy_plugin_sdk::ui::Node;
 const MAX_IMAGES: usize = 8;
 /// Larger images are left out (as base64, about 3 MB of picture).
 const MOST_BASE64: usize = 4 * 1024 * 1024;
+/// At most this many images are asked for in one call, across a page's description and every comment, so a page
+/// with pictures in a hundred comments doesn't wait on a download for each.
+pub const CALL_IMAGES: usize = 24;
+/// What one call keeps of images in all (as base64), which leaves the page room in the memory a call has.
+pub const CALL_BASE64: usize = 12 * 1024 * 1024;
 
 /// The type Task Proxy draws for an image's file name, by its extension. `None` for one it doesn't draw, such as SVG.
 fn image_type(target: &str) -> Option<&'static str> {
@@ -30,29 +35,32 @@ fn image_type(target: &str) -> Option<&'static str> {
     })
 }
 
-/// Where each `![alt](target)` in the markdown names its image: the byte range of `target`, before any title.
+/// Where each `![alt](target)` in the markdown names its image: the byte range of `target`, before any title. An
+/// image is written on one line, so each line is read on its own, once: text that opens images without end is not
+/// read again from each of them.
 pub fn targets(markdown: &str) -> Vec<(usize, usize)> {
     let mut found = Vec::new();
-    let mut from = 0;
-    while let Some(at) = markdown[from..].find("![") {
-        let start = from + at + 2;
-        let Some(close) = markdown[start..].find("](").map(|i| start + i) else {
-            break;
-        };
-        if markdown[start..close].contains('\n') {
-            from = start;
-            continue;
+    let mut line_start = 0;
+    for line in markdown.split_inclusive('\n') {
+        let mut from = 0;
+        while let Some(at) = line[from..].find("![") {
+            let start = from + at + 2;
+            let Some(close) = line[start..].find("](").map(|i| start + i) else {
+                break;
+            };
+            let target_start = close + 2;
+            let Some(end) = line[target_start..].find(')').map(|i| target_start + i) else {
+                break;
+            };
+            let inside = &line[target_start..end];
+            let target_end =
+                target_start + inside.find(char::is_whitespace).unwrap_or(inside.len());
+            if target_end > target_start {
+                found.push((line_start + target_start, line_start + target_end));
+            }
+            from = end;
         }
-        let target_start = close + 2;
-        let Some(end) = markdown[target_start..].find(')').map(|i| target_start + i) else {
-            break;
-        };
-        let inside = &markdown[target_start..end];
-        let target_end = target_start + inside.find(char::is_whitespace).unwrap_or(inside.len());
-        if target_end > target_start && !inside.contains('\n') {
-            found.push((target_start, target_end));
-        }
-        from = end;
+        line_start += line.len();
     }
     found
 }
@@ -79,8 +87,8 @@ pub fn address(project: &Project, target: &str) -> Option<String> {
     }
 }
 
-/// Markdown with its images downloaded as data URIs, named `image-1` and on. Images that can't be read are left as
-/// they are, so the rest still shows.
+/// Markdown with its images downloaded as data URIs, named `image-1` and on. Images that can't be read, and those
+/// past what one call downloads, are left as they are, so the rest still shows.
 pub fn markdown(gl: &GitLab, project: &Project, text: &str) -> Node {
     let mut images = BTreeMap::new();
     let found = targets(text);
@@ -94,13 +102,20 @@ pub fn markdown(gl: &GitLab, project: &Project, text: &str) -> Node {
         out.push_str(&text[last..start]);
         last = end;
         let target = &text[start..end];
-        let data = (images.len() < MAX_IMAGES)
+        let data = (images.len() < MAX_IMAGES && gl.images_left.get() > 0)
             .then(|| Some((image_type(target)?, address(project, target)?)))
             .flatten()
-            .and_then(|(kind, url)| gl.get_base64(url).ok().map(|body| (kind, body)))
-            .filter(|(_, body)| !body.is_empty() && body.len() <= MOST_BASE64);
+            .and_then(|(kind, url)| {
+                // (One that can't be read counts too, so a page naming images without end stops asking)
+                gl.images_left.set(gl.images_left.get() - 1);
+                gl.get_base64(url).ok().map(|body| (kind, body))
+            })
+            .filter(|(_, body)| {
+                !body.is_empty() && body.len() <= MOST_BASE64.min(gl.image_room.get())
+            });
         match data {
             Some((kind, body)) => {
+                gl.image_room.set(gl.image_room.get() - body.len());
                 let name = format!("image-{}", images.len() + 1);
                 images.insert(name.clone(), format!("data:{kind};base64,{}", body.trim()));
                 out.push_str(&name);
@@ -131,6 +146,32 @@ mod tests {
             .collect();
         assert_eq!(found, ["/uploads/abc/shot.png", "https://gitlab.com/x.gif"]);
         assert!(targets("![broken\nalt](x.png)").is_empty());
+    }
+
+    /// A megabyte that opens an image on every line and closes it only at its end is read once, not once from each
+    /// line, and the images in it are still found where they are.
+    #[test]
+    fn text_that_opens_images_without_end_is_read_once() {
+        let mut text = "![\n".repeat(350_000);
+        let first = text.len() + "![a](".len();
+        text.push_str("![a](/uploads/abc/a.png) ![b](/uploads/abc/b.png \"title\")\n");
+        text.push_str(&"![".repeat(350_000));
+        text.push_str("](/uploads/abc/c.png)");
+        let found: Vec<&str> = targets(&text)
+            .into_iter()
+            .map(|(s, e)| &text[s..e])
+            .collect();
+        assert_eq!(
+            found,
+            [
+                "/uploads/abc/a.png",
+                "/uploads/abc/b.png",
+                "/uploads/abc/c.png"
+            ]
+        );
+        assert_eq!(targets(&text)[0].0, first);
+        assert!(targets("![a](b\nc.png)").is_empty());
+        assert!(targets("![a]()").is_empty());
     }
 
     #[test]
@@ -183,6 +224,60 @@ mod tests {
         let sent = host.sent.borrow();
         assert_eq!(sent.len(), 1, "only GitLab's image was asked for");
         assert_eq!(sent[0].encoding.as_deref(), Some("base64"));
+    }
+
+    /// A page's comments name more images than one call downloads: the first are shown, the rest stay as written,
+    /// and GitLab isn't asked for them.
+    #[test]
+    fn a_page_downloads_a_fixed_number_of_images_in_all() {
+        let host = FakeHost::connected();
+        host.answer("GET", "uploads/abc/shot.png", 200, json!("iVBORw0K"));
+        host.answer("GET", "uploads/abc/gone.png", 404, json!({}));
+        let gl = GitLab::connect(&host).unwrap().unwrap();
+        let project = gl.project().unwrap();
+        let shown = |text: &str| match markdown(&gl, &project, text) {
+            Node::Markdown { images, .. } => images.len(),
+            _ => panic!("markdown"),
+        };
+        // (Ones that can't be read count as asked for)
+        assert_eq!(
+            shown("![a](/uploads/abc/gone.png) ![b](/uploads/abc/gone.png)"),
+            0
+        );
+        let mut drawn = 0;
+        for _ in 0..CALL_IMAGES * 2 {
+            drawn += shown("Same here ![shot](/uploads/abc/shot.png)");
+        }
+        assert_eq!(drawn, CALL_IMAGES - 2);
+        assert_eq!(host.sent.borrow().len(), CALL_IMAGES);
+        // The next call starts with its own.
+        let gl = GitLab::connect(&host).unwrap().unwrap();
+        assert_eq!(
+            match markdown(&gl, &project, "![shot](/uploads/abc/shot.png)") {
+                Node::Markdown { images, .. } => images.len(),
+                _ => panic!("markdown"),
+            },
+            1
+        );
+    }
+
+    /// Images are kept only while one call has room for them in all.
+    #[test]
+    fn a_page_keeps_images_only_while_it_has_room_for_them() {
+        let host = FakeHost::connected();
+        host.answer("GET", "uploads/abc/shot.png", 200, json!("iVBORw0K"));
+        let gl = GitLab::connect(&host).unwrap().unwrap();
+        let project = gl.project().unwrap();
+        gl.image_room.set(10);
+        let text = "![a](/uploads/abc/shot.png) ![b](/uploads/abc/shot.png)";
+        let Node::Markdown {
+            text: out, images, ..
+        } = markdown(&gl, &project, text)
+        else {
+            panic!("markdown")
+        };
+        assert_eq!(images.len(), 1);
+        assert_eq!(out, "![a](image-1) ![b](/uploads/abc/shot.png)");
     }
 
     /// A Task Proxy that would send the file as text gets the markdown without asking for images.

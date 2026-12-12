@@ -25,6 +25,9 @@ const ALWAYS: [&str; 3] = ["Proposed", "InProgress", "Completed"];
 /// The most work items read in one batch, as Azure DevOps allows.
 const BATCH: usize = 200;
 
+/// The most cards a board shows: a sprint with more is cut here, so its batches are a few requests at most.
+pub const MOST_CARDS: usize = 1000;
+
 /// A team of the project.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Team {
@@ -119,6 +122,7 @@ fn sprint_ids(az: &AzureDevOps, repo: &Repo, team: &Team, iteration: &str) -> Re
         .flatten()
         .filter_map(|r| r["target"]["id"].as_u64())
         .filter(|id| seen.insert(*id))
+        .take(MOST_CARDS)
         .collect())
 }
 
@@ -516,6 +520,35 @@ mod tests {
             (batch["ids"].clone(), batch["errorPolicy"].clone()),
             (json!([1, 2, 3, 4]), json!("omit"))
         );
+    }
+
+    /// A sprint with more work items than a board shows is read only so far.
+    #[test]
+    fn a_huge_sprint_is_read_only_so_far() {
+        let host = sprint();
+        let relations: Vec<Value> = (1..=(MOST_CARDS as u64 + 500))
+            .map(|id| json!({ "target": { "id": id } }))
+            .collect();
+        host.answer(
+            "GET",
+            "Shop/team-1/_apis/work/teamsettings/iterations/it-9/workitems",
+            200,
+            json!({ "workItemRelations": relations }),
+        );
+        render(&host);
+        let asked: usize = host
+            .sent
+            .borrow()
+            .iter()
+            .filter(|r| r.url.contains("workitemsbatch"))
+            .map(|r| {
+                serde_json::from_str::<Value>(r.body.as_deref().unwrap()).unwrap()["ids"]
+                    .as_array()
+                    .unwrap()
+                    .len()
+            })
+            .sum();
+        assert_eq!(asked, MOST_CARDS);
     }
 
     /// Just Mine is kept for the project and shows only the cards Azure DevOps says are assigned to you.

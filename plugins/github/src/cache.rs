@@ -1,5 +1,7 @@
 //! What changes slowly, kept in storage with the time it was read: who you are, a repository's settings, labels,
-//! milestones, the people issues can be assigned to, and its workflows.
+//! milestones, the people issues can be assigned to, and its workflows. All of it is kept per token, since what
+//! GitHub shows of a repository depends on who asks: a project whose token is changed for another account's reads it
+//! again rather than show what the first could see.
 use crate::client::GitHub;
 use crate::repo::Slug;
 use crate::util::{list, text};
@@ -28,6 +30,11 @@ fn kept(
         .host
         .store_set(key, Some(json!({ "at": now, "value": value })))?;
     Ok(value)
+}
+
+/// Where something about a repository is kept for the account whose token's fingerprint this is.
+fn repo_key(account: &str, what: &str, slug: &Slug) -> String {
+    format!("cache:{}:{}@{}", what, slug.text(), account)
 }
 
 /// The login of the token's user, kept per token.
@@ -60,17 +67,19 @@ pub struct RepoInfo {
 
 /// The parent a repository was found to be forked from, as kept by [`repo_info`], however long ago, since a fork's
 /// parent doesn't change. Lets a fork's parent be one of the project's repositories once it is known.
-pub fn stored_parent(host: &dyn taskproxy_plugin_sdk::Host, slug: &Slug) -> Option<Slug> {
-    let record = host
-        .store_get(&format!("cache:repo:{}", slug.text()))
-        .ok()??;
+pub fn stored_parent(
+    host: &dyn taskproxy_plugin_sdk::Host,
+    account: &str,
+    slug: &Slug,
+) -> Option<Slug> {
+    let record = host.store_get(&repo_key(account, "repo", slug)).ok()??;
     Slug::parse(record.pointer("/value/parent")?.as_str()?)
 }
 
 pub fn repo_info(github: &GitHub, slug: &Slug) -> Result<RepoInfo> {
     let value = kept(
         github,
-        &format!("cache:repo:{}", slug.text()),
+        &repo_key(&github.account_key(), "repo", slug),
         DAY_MS,
         || {
             let repo = github.get(&slug.api(""))?;
@@ -129,7 +138,7 @@ fn all_pages(github: &GitHub, path: &str, most: usize) -> Result<Vec<Value>> {
 pub fn labels(github: &GitHub, slug: &Slug) -> Result<Vec<(String, String)>> {
     let value = kept(
         github,
-        &format!("cache:labels:{}", slug.text()),
+        &repo_key(&github.account_key(), "labels", slug),
         HOUR_MS,
         || {
             let found = all_pages(github, &slug.api("labels"), 500)?;
@@ -152,7 +161,7 @@ pub fn labels(github: &GitHub, slug: &Slug) -> Result<Vec<(String, String)>> {
 pub fn milestones(github: &GitHub, slug: &Slug) -> Result<Vec<(u64, String)>> {
     let value = kept(
         github,
-        &format!("cache:milestones:{}", slug.text()),
+        &repo_key(&github.account_key(), "milestones", slug),
         HOUR_MS,
         || {
             let found = all_pages(github, &slug.api("milestones?state=open&sort=due_on"), 300)?;
@@ -179,7 +188,7 @@ pub fn milestones(github: &GitHub, slug: &Slug) -> Result<Vec<(u64, String)>> {
 pub fn people(github: &GitHub, slug: &Slug) -> Result<Vec<String>> {
     let value = kept(
         github,
-        &format!("cache:people:{}", slug.text()),
+        &repo_key(&github.account_key(), "people", slug),
         HOUR_MS,
         || {
             let found = all_pages(github, &slug.api("assignees"), 500)?;
@@ -205,7 +214,7 @@ pub fn people(github: &GitHub, slug: &Slug) -> Result<Vec<String>> {
 pub fn workflows(github: &GitHub, slug: &Slug) -> Result<Vec<(u64, String, String)>> {
     let value = kept(
         github,
-        &format!("cache:workflows:{}", slug.text()),
+        &repo_key(&github.account_key(), "workflows", slug),
         HOUR_MS,
         || {
             let found = github.get(&slug.api("actions/workflows?per_page=100"))?;
@@ -308,6 +317,54 @@ mod tests {
         let info = repo_info(&github, &Slug::parse("acme/app").unwrap()).unwrap();
         assert_eq!(info.default_branch, "trunk");
         assert_eq!(info.merge_methods, vec!["squash", "rebase"]);
+    }
+
+    /// What one account's token could see of a repository isn't shown to the next token set in the project.
+    #[test]
+    fn what_is_kept_of_a_repository_is_kept_per_token() {
+        let mut host = FakeHost::connected();
+        host.answer(
+            "GET",
+            "/repos/acme/app/labels",
+            200,
+            json!([{ "name": "secret-project", "color": "d73a4a" }]),
+        );
+        host.answer(
+            "GET",
+            "/repos/acme/app",
+            200,
+            json!({ "default_branch": "trunk", "fork": true, "parent": { "full_name": "acme/core" } }),
+        );
+        let slug = Slug::parse("acme/app").unwrap();
+        {
+            let github = GitHub::connect(&host).unwrap().unwrap();
+            assert_eq!(labels(&github, &slug).unwrap().len(), 1);
+            assert_eq!(repo_info(&github, &slug).unwrap().default_branch, "trunk");
+            let account = crate::client::account_key(&host).unwrap();
+            assert_eq!(account, github.account_key());
+            assert_eq!(
+                stored_parent(&host, &account, &slug),
+                Slug::parse("acme/core")
+            );
+        }
+        // Another account's token, which GitHub shows none of this.
+        host.vars.insert(
+            crate::client::TOKEN.to_string(),
+            "another-token".to_string(),
+        );
+        host.answer(
+            "GET",
+            "/repos/acme/app/labels",
+            404,
+            json!({ "message": "Not Found" }),
+        );
+        let github = GitHub::connect(&host).unwrap().unwrap();
+        assert!(labels(&github, &slug).is_err(), "asked again, and refused");
+        let account = crate::client::account_key(&host).unwrap();
+        assert_eq!(stored_parent(&host, &account, &slug), None);
+        // Neither token is in a key.
+        let keys: Vec<String> = host.store.borrow().keys().cloned().collect();
+        assert!(keys.iter().all(|key| !key.contains("token")), "{:?}", keys);
     }
 
     #[test]

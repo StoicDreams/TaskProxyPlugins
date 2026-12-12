@@ -43,7 +43,11 @@ pub fn list_of(github: &GitHub, slugs: &[Slug]) -> Result<Vec<Notification>> {
     let mut notifications = Vec::new();
     for thread in list(&found, "") {
         let repo_name = text(thread, "/repository/full_name");
-        let Some(slug) = slugs.iter().find(|slug| slug.text() == repo_name) else {
+        // GitHub names a repository as its owner wrote it, and a remote may spell it in another case.
+        let Some(slug) = slugs
+            .iter()
+            .find(|slug| slug.text().eq_ignore_ascii_case(&repo_name))
+        else {
             continue;
         };
         let title = text(thread, "/subject/title");
@@ -195,6 +199,30 @@ mod tests {
                 .unwrap(),
             listed
         );
+    }
+
+    /// GitHub names the repository as its owner wrote it, whatever case the project's remote spells it in.
+    #[test]
+    fn a_repository_is_matched_whatever_case_its_remote_is_in() {
+        let host = FakeHost::connected();
+        host.answer(
+            "GET",
+            "/notifications",
+            200,
+            json!([thread(
+                "101",
+                "Acme/App",
+                "mention",
+                "Issue",
+                "Login times out",
+                "https://api.github.com/repos/Acme/App/issues/12"
+            )]),
+        );
+        let listed = GitHubPlugin
+            .notifications(&host, NotificationsRequest {})
+            .unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].links[0].params["repo"], "acme/app");
     }
 
     #[test]

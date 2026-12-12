@@ -247,7 +247,7 @@ fn branch_form(suggested: &str) -> Node {
 }
 
 pub fn me(jira: &Jira) -> Result<String> {
-    let site_key = format!("me:{}", jira.site);
+    let site_key = format!("me:{}", jira.account);
     if let Some(id) = jira
         .host
         .store_get(&site_key)?
@@ -676,6 +676,34 @@ mod tests {
         .unwrap()
         .unwrap();
         assert_eq!(empty.message.unwrap().theme, "warning");
+    }
+
+    /// Who you are is kept for the email signed in with, so another email on the same site is asked for again.
+    #[test]
+    fn who_you_are_is_kept_for_each_sign_in() {
+        let mut host = FakeHost::connected();
+        host.answer(
+            "GET",
+            "/rest/api/3/myself",
+            200,
+            json!({ "accountId": "acc-1" }),
+        );
+        {
+            let jira = Jira::connect(&host).unwrap().unwrap();
+            assert_eq!(me(&jira).unwrap(), "acc-1");
+            assert_eq!(me(&jira).unwrap(), "acc-1");
+        }
+        assert_eq!(host.sent.borrow().len(), 1, "kept for the same sign-in");
+        host.vars
+            .insert(crate::client::EMAIL.to_string(), "Other@team.com".into());
+        host.answer(
+            "GET",
+            "/rest/api/3/myself",
+            200,
+            json!({ "accountId": "acc-2" }),
+        );
+        let jira = Jira::connect(&host).unwrap().unwrap();
+        assert_eq!(me(&jira).unwrap(), "acc-2");
     }
 
     #[test]

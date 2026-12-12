@@ -219,14 +219,26 @@ pub fn lines(log: &str) -> Vec<(usize, String)> {
         .collect()
 }
 
+/// The most letters read after a failing word as the rest of that word, as `ures` after `fail`.
+const WORD_ENDING: usize = 16;
+
 /// Whether the word at `at` in the lowercased line is a count of none, as `0 failed` or `errors: 0`.
 fn counted_none(lower: &str, at: usize, word: &str) -> bool {
     let before = lower[..at].trim_end();
     let zero_before = before
         .strip_suffix('0')
         .is_some_and(|rest| !rest.ends_with(|c: char| c.is_ascii_digit()));
-    let after = lower[at + word.len()..].trim_start_matches(|c: char| c.is_alphabetic());
-    let after = after.trim_start_matches([':', '=', ' ']);
+    // (The rest of the word, as `ed` or `ures`: a few letters, so a line of letters without end isn't read to its
+    // end from each word found in it)
+    let rest = &lower[at + word.len()..];
+    let mut ending = rest.len();
+    for (count, (index, c)) in rest.char_indices().enumerate() {
+        if count == WORD_ENDING || !c.is_alphabetic() {
+            ending = index;
+            break;
+        }
+    }
+    let after = rest[ending..].trim_start_matches([':', '=', ' ']);
     let zero_after = after
         .strip_prefix('0')
         .is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_digit()));
@@ -473,6 +485,15 @@ section_end:1700000100:step_script\r\u{1b}[0K\n\
                 .any(|(_, text)| text == "ERROR: Job failed: exit code 101"),
             "{runs:?}"
         );
+    }
+
+    /// A line of failing words run together, megabytes of it, is read once, not once from each word in it.
+    #[test]
+    fn a_line_of_failing_words_without_end_is_read_once() {
+        let line = format!("{}: 0", "error".repeat(400_000));
+        assert!(fails(&line));
+        assert!(!fails("failures: 0"), "a word's own ending is still read");
+        assert!(!fails("0 errors"));
     }
 
     /// A pipeline lists its jobs, the failed one first with Retry; its log shows where it failed before the rest,

@@ -1222,13 +1222,7 @@ pub fn read_draft(written: &str) -> (String, String) {
 }
 
 fn valid_branch(branch: &str) -> bool {
-    !branch.is_empty()
-        && branch.len() <= 250
-        && !branch.contains("..")
-        && !branch.starts_with(['-', '/'])
-        && branch
-            .chars()
-            .all(|c| !c.is_whitespace() && !c.is_control() && !"~^:?*[\\".contains(c))
+    crate::util::valid_ref(branch) && !branch.starts_with(['-', '/'])
 }
 
 /// The route an action names with `repo` and `into`, refusing a target the repository can't open one in.

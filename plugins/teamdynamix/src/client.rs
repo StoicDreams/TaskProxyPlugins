@@ -68,11 +68,15 @@ pub fn server_from(value: &str) -> Result<Server> {
         None => value,
     };
     let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
-    if host.is_empty()
-        || host.contains('@')
-        || !host
+    // A name of letters, digits, dots and dashes, then at most a port's number: nothing else, so the address can
+    // only be read as this host's.
+    let (name, port) = host.split_once(':').unwrap_or((host, "443"));
+    if name.is_empty()
+        || name.starts_with(['.', '-'])
+        || !name
             .chars()
-            .all(|c| c.is_ascii_alphanumeric() || ".-:".contains(c))
+            .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+        || port.parse::<u16>().is_err()
     {
         return Err(Error(format!(
             "{value} isn't a TeamDynamix server's address, such as yourorg.teamdynamix.com."
@@ -373,6 +377,17 @@ mod tests {
         );
         assert!(server_from("http://yourorg.teamdynamix.com").is_err());
         assert!(server_from("https://me@yourorg.teamdynamix.com").is_err());
+        // A port is a number, and the host a name: nothing that reads as another host.
+        for wrong in [
+            "https:yourorg.teamdynamix.com",
+            "tdx.example.edu:8443:1",
+            "tdx.example.edu:port",
+            "tdx.example.edu:",
+            ":8443",
+            "tdx.example.edu:99999",
+        ] {
+            assert!(server_from(wrong).is_err(), "{wrong}");
+        }
         assert!(server.owns("https://yourorg.teamdynamix.com/TDWebApi/api/auth"));
         assert!(!server.owns("https://yourorg.teamdynamix.com.example.net/TDWebApi/api/auth"));
         assert!(!server.owns("https://elsewhere.example.com/TDWebApi/api/auth"));

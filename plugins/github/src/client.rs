@@ -102,14 +102,27 @@ pub fn refusal(response: &HttpResponse) -> Error {
     })
 }
 
+/// The token set for this project, or `None` until there is one.
+fn token(host: &dyn Host) -> Result<Option<String>> {
+    Ok(host
+        .var(TOKEN)?
+        .map(|token| token.trim().to_string())
+        .filter(|token| !token.is_empty()))
+}
+
+/// The fingerprint of the token set for this project, as [`GitHub::account_key`] gives it, for reading what was kept
+/// for it without connecting. `None` until a token is set.
+pub fn account_key(host: &dyn Host) -> Option<String> {
+    token(host)
+        .ok()
+        .flatten()
+        .map(|token| crate::util::fingerprint(&token))
+}
+
 impl<'a> GitHub<'a> {
     /// `None` until the token is set.
     pub fn connect(host: &'a dyn Host) -> Result<Option<Self>> {
-        Ok(host
-            .var(TOKEN)?
-            .map(|token| token.trim().to_string())
-            .filter(|token| !token.is_empty())
-            .map(|token| GitHub { host, token }))
+        Ok(token(host)?.map(|token| GitHub { host, token }))
     }
 
     /// The token's fingerprint, so what is kept per sign-in, such as who you are, is kept apart per token.

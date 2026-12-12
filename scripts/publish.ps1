@@ -5,18 +5,21 @@ runs and builds every plugin.
 
 .DESCRIPTION
 Run this before every commit, or select it in Task Proxy's Git Controller to run it before each commit. If any step
-fails, it stops and fails, so the commit is cancelled. A push to main publishes every plugin, so a plugin that changed
-needs a new version, or installed copies would never update.
+fails, it stops and fails, so the commit is cancelled. A push to main publishes every plugin, language pack and theme package, so one that
+changed needs a new version, or installed copies would never update.
 
 Steps:
 1. Format the Rust code with cargo fmt.
-2. Increment the version of each plugin and language pack that changed since the last commit, in its Cargo.toml and plugin.json, unless
+2. Increment the version of each plugin, language pack and theme package that changed since the last commit (a
+   plugin's in its Cargo.toml and plugin.json, a pack's in its pack.json, a theme package's in its package.json), unless
    it already has a new version. A change to the SDK changes every plugin. Running this again before committing does
    not increment it twice.
 3. Check that every plugin's Cargo.toml and plugin.json versions match.
 4. Lint with clippy, failing on any warning, as CI does.
-5. Run every test.
-6. Build every plugin to WebAssembly, into dist/<id>, and check every language pack, into dist/languages/<id>.
+5. Run the scripts' own tests (tests/powershell, with Pester), then every Rust test, then taskproxy-theme-check, which
+   refuses a theme that doesn't read well with Fabric UI.
+6. Build every plugin to WebAssembly, into dist/<id>, check every language pack, into dist/languages/<id>, and check
+   every theme package, into dist/themes/<id>.
 7. Write the Jira and GitHub demo screens to plugins/jira/demo and plugins/github/demo, which TaskProxyApp's website
    recordings read from this checkout.
 
@@ -71,7 +74,11 @@ function Get-CommittedVersion([string]$Path) {
 # Whether anything under these paths differs from the last commit, including new files.
 function Test-Changed([string[]]$Paths) {
     if (-not (Test-Committed)) { return $true }
+    $global:LASTEXITCODE = 0
     $status = git status --porcelain --untracked-files=all -- @Paths
+    # (A git that can't say counts as no answer, never as nothing changed: a changed plugin left at its version is
+    # never updated where it's installed)
+    if ($LASTEXITCODE) { throw "git status failed with exit code $LASTEXITCODE, so what changed isn't known." }
     return [bool]$status
 }
 
@@ -105,7 +112,7 @@ function Update-PluginVersions {
     Write-Host "== Increment the $Version version of changed plugins" -ForegroundColor Cyan
     $committed = Test-Committed
     $sdkChanged = Test-Changed @('sdk')
-    foreach ($folder in Get-ChildItem (Join-Path $root 'plugins') -Directory) {
+    foreach ($folder in Get-ChildItem -LiteralPath (Join-Path $root 'plugins') -Directory) {
         $relative = "plugins/$($folder.Name)"
         # Its demo screens only follow its code, so they alone are no reason for a new version.
         if (-not $sdkChanged -and -not (Test-Changed @($relative, ":(exclude)$relative/demo"))) {
@@ -114,8 +121,8 @@ function Update-PluginVersions {
         }
         $cargoPath = Join-Path $folder.FullName 'Cargo.toml'
         $manifestPath = Join-Path $folder.FullName 'plugin.json'
-        $cargo = Get-Content $cargoPath -Raw
-        $manifest = Get-Content $manifestPath -Raw
+        $cargo = Get-Content -LiteralPath $cargoPath -Raw
+        $manifest = Get-Content -LiteralPath $manifestPath -Raw
         $current = Get-ManifestVersion $manifest
         $previous = $null
         if ($committed) { $previous = Get-CommittedVersion "$relative/plugin.json" }
@@ -139,14 +146,14 @@ function Update-PluginVersions {
 function Update-LanguageVersions {
     Write-Host "== Increment the $Version version of changed language packs" -ForegroundColor Cyan
     $committed = Test-Committed
-    foreach ($folder in Get-ChildItem (Join-Path $root 'languages') -Directory -ErrorAction SilentlyContinue) {
+    foreach ($folder in Get-ChildItem -LiteralPath (Join-Path $root 'languages') -Directory -ErrorAction SilentlyContinue) {
         $relative = "languages/$($folder.Name)"
         if (-not (Test-Changed @($relative))) {
             Write-Host "  $($folder.Name): unchanged"
             continue
         }
         $path = Join-Path $folder.FullName 'pack.json'
-        $text = Get-Content $path -Raw
+        $text = Get-Content -LiteralPath $path -Raw
         $current = Get-ManifestVersion $text
         $previous = $null
         if ($committed) { $previous = Get-CommittedVersion "$relative/pack.json" }
@@ -160,27 +167,61 @@ function Update-LanguageVersions {
     }
 }
 
+# A changed theme package needs a new version too, or installed copies would never update.
+function Update-ThemeVersions {
+    Write-Host "== Increment the $Version version of changed theme packages" -ForegroundColor Cyan
+    $committed = Test-Committed
+    foreach ($folder in Get-ChildItem -LiteralPath (Join-Path $root 'themes') -Directory -ErrorAction SilentlyContinue) {
+        $relative = "themes/$($folder.Name)"
+        if (-not (Test-Changed @($relative))) {
+            Write-Host "  $($folder.Name): unchanged"
+            continue
+        }
+        $path = Join-Path $folder.FullName 'package.json'
+        $text = Get-Content -LiteralPath $path -Raw
+        $current = Get-ManifestVersion $text
+        $previous = $null
+        if ($committed) { $previous = Get-CommittedVersion "$relative/package.json" }
+        if (-not $previous -or $current -ne $previous) {
+            Write-Host "  $($folder.Name): keeping $current"
+            continue
+        }
+        $next = Step-Version $current $Version
+        Set-Text $path ([regex]::new('"version"(\s*):(\s*)"[^"]+"').Replace($text, "`"version`"`$1:`$2`"$next`"", 1))
+        Write-Host "  $($folder.Name): $current -> $next" -ForegroundColor Green
+    }
+}
+
 function Assert-VersionsMatch {
     Write-Host '== Check that each plugin has one version' -ForegroundColor Cyan
-    foreach ($folder in Get-ChildItem (Join-Path $root 'plugins') -Directory) {
-        $cargo = Get-CargoVersion (Get-Content (Join-Path $folder.FullName 'Cargo.toml') -Raw)
-        $manifest = Get-ManifestVersion (Get-Content (Join-Path $folder.FullName 'plugin.json') -Raw)
+    foreach ($folder in Get-ChildItem -LiteralPath (Join-Path $root 'plugins') -Directory) {
+        $cargo = Get-CargoVersion (Get-Content -LiteralPath (Join-Path $folder.FullName 'Cargo.toml') -Raw)
+        $manifest = Get-ManifestVersion (Get-Content -LiteralPath (Join-Path $folder.FullName 'plugin.json') -Raw)
         if ($cargo -ne $manifest) {
             throw "$($folder.Name) is version $cargo in Cargo.toml but $manifest in plugin.json."
         }
     }
 }
 
-Push-Location $root
+# (Paths as they are: a folder named with [ ] is never read as a wildcard)
+# (Back with Set-Location -LiteralPath: Pop-Location reads [ ] in a folder's name as a wildcard, 2026-12-10)
+$startedIn = (Get-Location).ProviderPath
+Set-Location -LiteralPath $root
 try {
     Invoke-Check 'Format the Rust code' { cargo fmt --all }
     if (-not $SkipVersionBump) {
         Update-PluginVersions
         Update-LanguageVersions
+        Update-ThemeVersions
     }
     Assert-VersionsMatch
+    # The scripts' own tests (tests/powershell, with Pester), on this computer only: CI tests the plugins.
+    if (Test-Path -LiteralPath (Join-Path $root 'tests/powershell')) {
+        Invoke-Check "Run the scripts' tests" { & (Join-Path $PSScriptRoot 'TestScripts.ps1') }
+    }
     Invoke-Check 'Lint' { cargo clippy --workspace --all-targets -- -D warnings }
     Invoke-Check 'Run the tests' { cargo test --workspace }
+    Invoke-Check 'Check that every theme reads well' { cargo test -p taskproxy-theme-check }
     Invoke-Check 'Build the plugins' { & (Join-Path $PSScriptRoot 'build.ps1') }
     Invoke-Check 'Write the Jira demo screens' {
         cargo run --quiet -p taskproxy-jira --example demo -- (Join-Path $root 'plugins/jira/demo') | Out-Null
@@ -194,5 +235,5 @@ try {
     Write-Host 'Ready to commit.' -ForegroundColor Green
 }
 finally {
-    Pop-Location
+    Set-Location -LiteralPath $startedIn
 }

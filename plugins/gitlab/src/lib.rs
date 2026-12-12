@@ -4,8 +4,8 @@
 //! requests, with their changes and threads beside the lines, comments, merging once the pipeline passed, a title and
 //! description drafted by AI, and those waiting on your review approved in place (and opening one from Git Across
 //! Repos); and its pipelines, each job's state, a failed job's log with where it failed first, and retrying a job or a
-//! pipeline. The project comes from the project's git remotes on gitlab.com; the personal access token is the plugin's
-//! one setting.
+//! pipeline. The project comes from the project's git remotes on gitlab.com, or on the GitLab of your own named in the
+//! Server setting; the personal access token is the plugin's other setting.
 mod client;
 mod images;
 mod issues;
@@ -442,6 +442,54 @@ impl Plugin for GitLabPlugin {
             existing: false,
         })
     }
+
+    fn create_release(
+        &self,
+        host: &dyn Host,
+        request: CreateReleaseRequest,
+    ) -> Result<CreatedRelease> {
+        let gl = GitLab::connect(host)?
+            .ok_or_else(|| Error::new("Enter the GitLab token in the plugin's settings first."))?;
+        let tag = request.tag.trim();
+        if tag.is_empty() || tag.contains(char::is_whitespace) || tag.contains("..") {
+            return Err(Error::new("Name the release's tag, such as v2.4.0."));
+        }
+        if request.draft {
+            return Err(Error::new(
+                "GitLab has no draft releases: a release there is published as it's made. Make it without the draft choice.",
+            ));
+        }
+        let project = project_of(host, &request.repo)?;
+        // (A tag the repository doesn't have yet is made at the branch named, else the default one)
+        let at = match request
+            .target
+            .as_deref()
+            .map(str::trim)
+            .filter(|t| !t.is_empty())
+        {
+            Some(target) => target.to_string(),
+            None => gl.get(project.api(""))?["default_branch"]
+                .as_str()
+                .unwrap_or("main")
+                .to_string(),
+        };
+        let name = Some(request.name.trim())
+            .filter(|n| !n.is_empty())
+            .unwrap_or(tag);
+        let made = gl.post(
+            project.api("releases"),
+            &json!({ "tag_name": tag, "name": name, "description": request.body, "ref": at }),
+        )?;
+        Ok(CreatedRelease {
+            name: made["name"].as_str().unwrap_or(name).to_string(),
+            tag: made["tag_name"].as_str().unwrap_or(tag).to_string(),
+            url: made["_links"]["self"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string(),
+            draft: false,
+        })
+    }
 }
 
 export_plugin!(GitLabPlugin);
@@ -589,6 +637,44 @@ pub mod testing {
 mod tests {
     use super::testing::FakeHost;
     use super::*;
+
+    /// The manifest names the plugin's pages, settings and what it adds to Task Proxy as the code has them.
+    #[test]
+    fn the_manifest_matches_the_plugin() {
+        let manifest: Value = serde_json::from_str(include_str!("../plugin.json")).unwrap();
+        assert_eq!(manifest["id"], "gitlab");
+        assert_eq!(manifest["apiVersion"], API_VERSION);
+        assert_eq!(manifest["version"], env!("CARGO_PKG_VERSION"));
+        let mut listed: Vec<&str> = manifest["pages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|page| page["id"].as_str().unwrap())
+            .collect();
+        listed.sort();
+        let mut pages = PAGES.to_vec();
+        pages.sort();
+        assert_eq!(listed, pages);
+        let variables = manifest["permissions"]["variables"].as_array().unwrap();
+        let keys: Vec<&str> = variables
+            .iter()
+            .map(|variable| variable["key"].as_str().unwrap())
+            .collect();
+        assert_eq!(keys, vec![client::TOKEN, client::SERVER_SETTING]);
+        assert_eq!(variables[0]["secret"], true);
+        assert_eq!(variables[1]["server"], true);
+        assert!(variables[1].get("secret").is_none());
+        assert_eq!(manifest["permissions"]["hosts"], json!(["gitlab.com"]));
+        assert_eq!(
+            manifest["permissions"]["git"],
+            json!(["currentBranch", "remotes"])
+        );
+        assert_eq!(manifest["permissions"]["ai"], json!(["write"]));
+        assert_eq!(
+            manifest["contributes"],
+            json!(["tickets", "pullRequests", "gitBranchInfo", "releases"])
+        );
+    }
 
     #[test]
     fn issues_are_asked_for_by_whose_and_what() {
@@ -878,6 +964,61 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    /// Task Proxy's Release tab makes a release with its notes, its tag at the default branch; GitLab has no drafts,
+    /// so one asked for as a draft is refused before anything is sent.
+    #[test]
+    fn a_release_is_made_with_the_notes_written_in_task_proxy() {
+        let host = FakeHost::connected();
+        host.answer(
+            "GET",
+            "projects/acme%2Fshop",
+            200,
+            json!({ "default_branch": "main" }),
+        );
+        host.answer(
+            "POST",
+            "releases",
+            201,
+            json!({ "name": "v2.4.0", "tag_name": "v2.4.0", "_links": { "self": "https://gitlab.com/acme/shop/-/releases/v2.4.0" } }),
+        );
+        let ask = CreateReleaseRequest {
+            repo: String::new(),
+            tag: String::from("v2.4.0"),
+            name: String::new(),
+            body: String::from("### Fixed\n\n- Login"),
+            target: None,
+            draft: false,
+            prerelease: false,
+        };
+        let made = GitLabPlugin.create_release(&host, ask.clone()).unwrap();
+        assert_eq!(
+            made,
+            CreatedRelease {
+                name: "v2.4.0".into(),
+                tag: "v2.4.0".into(),
+                url: "https://gitlab.com/acme/shop/-/releases/v2.4.0".into(),
+                draft: false
+            }
+        );
+        let sent: Value =
+            serde_json::from_str(host.sent.borrow().last().unwrap().body.as_deref().unwrap())
+                .unwrap();
+        assert_eq!(
+            sent,
+            json!({ "tag_name": "v2.4.0", "name": "v2.4.0", "description": "### Fixed\n\n- Login", "ref": "main" })
+        );
+        let count = host.sent.borrow().len();
+        let draft = CreateReleaseRequest { draft: true, ..ask };
+        assert!(
+            GitLabPlugin
+                .create_release(&host, draft)
+                .unwrap_err()
+                .0
+                .contains("no draft releases")
+        );
+        assert_eq!(host.sent.borrow().len(), count, "nothing sent");
     }
 
     /// A merge request opens from the branch into the default branch, a draft marked so; one already open is answered.

@@ -1,0 +1,51 @@
+{
+  "id": "gems",
+  "name": "Gems & Metals",
+  "version": "1.0.0",
+  "description": "Themes cut from precious stones and polished metals.",
+  "categories": [
+    {"id": "gems", "name": "Gems & Metals"}
+  ],
+  "themes": [
+    {
+      "id": "gold", "name": "Gold", "category": "gems", "dark": false,
+      "colors": { "background": "#fbf6e6", "title": "#6b4f0e", "primary": "#a67c00", "secondary": "#f1e5bf", "tertiary": "#7a3e1d", "active": "#3f6e3a", "button": "#8a6400" },
+      "look": { "headingFont": "elegant", "headingStyle": "gradient", "mark": "diamond", "texture": "noise", "segment": "card", "glows": "both" }
+    },
+    {
+      "id": "copper", "name": "Copper", "category": "gems", "dark": false,
+      "colors": { "background": "#fbf1ea", "title": "#7a3a1c", "primary": "#b05a2a", "secondary": "#f2ddcf", "tertiary": "#2a7a73", "active": "#4f7a3a", "button": "#8c4420" },
+      "look": { "headingFont": "slab", "headingStyle": "solid", "mark": "cube", "texture": "hatch", "segment": "carved" }
+    },
+    {
+      "id": "opal", "name": "Opal", "category": "gems", "dark": false,
+      "colors": { "background": "#f7f8fc", "title": "#4b4f7a", "primary": "#6a5acd", "secondary": "#e6e9f5", "tertiary": "#d1588a", "active": "#2a9d8f", "button": "#4f86c6" },
+      "look": { "headingFont": "elegant", "headingStyle": "gradient", "mark": "sparkle", "texture": "bubbles", "segment": "glass", "glows": "both" }
+    },
+    {
+      "id": "pearl", "name": "Pearl", "category": "gems", "dark": false,
+      "colors": { "background": "#faf8f5", "title": "#5b5566", "primary": "#7b6f8f", "secondary": "#eeeae4", "tertiary": "#b56b7d", "active": "#4c8077", "button": "#6d6580" },
+      "look": { "headingFont": "elegant", "headingStyle": "solid", "mark": "circle", "texture": "dots", "segment": "pill", "glows": "top" }
+    },
+    {
+      "id": "obsidian", "name": "Obsidian", "category": "gems", "dark": true,
+      "colors": { "background": "#0d0d10", "title": "#1a1a20", "primary": "#a78bfa", "secondary": "#1f1f27", "tertiary": "#5eead4", "active": "#f0abfc", "button": "#6d5bd0" },
+      "look": { "headingFont": "geometric", "headingStyle": "solid", "mark": "cube", "texture": "iso", "segment": "glass", "glows": "top" }
+    },
+    {
+      "id": "ruby", "name": "Ruby", "category": "gems", "dark": true,
+      "colors": { "background": "#1c0a10", "title": "#3a0f1e", "primary": "#ff4d6d", "secondary": "#3a1622", "tertiary": "#ffb3c1", "active": "#ffa94d", "button": "#c9184a" },
+      "look": { "headingFont": "elegant", "headingStyle": "gradient", "mark": "diamond", "texture": "hex", "segment": "angled", "glows": "both" }
+    },
+    {
+      "id": "emerald", "name": "Emerald", "category": "gems", "dark": true,
+      "colors": { "background": "#07201a", "title": "#0d3328", "primary": "#34d399", "secondary": "#10382c", "tertiary": "#e9c46a", "active": "#6ee7b7", "button": "#059669" },
+      "look": { "headingFont": "chiseled", "headingCaps": true, "headingStyle": "gradient", "mark": "diamond", "texture": "hex", "segment": "carved", "glows": "top" }
+    },
+    {
+      "id": "sapphire", "name": "Sapphire", "category": "gems", "dark": true,
+      "colors": { "background": "#0a1230", "title": "#13205a", "primary": "#4f7cff", "secondary": "#17245a", "tertiary": "#cbd5e1", "active": "#38bdf8", "button": "#2747d6" },
+      "look": { "headingFont": "elegant", "headingStyle": "glow", "mark": "sparkle", "texture": "triangles", "segment": "glass", "glows": "both" }
+    }
+  ]
+}

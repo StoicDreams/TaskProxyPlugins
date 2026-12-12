@@ -38,7 +38,7 @@ fn source_record(jira: &Jira) -> Result<Option<Value>> {
     Ok(jira
         .host
         .store_get(SOURCE_KEY)?
-        .filter(|record| record.get("site").and_then(Value::as_str) == Some(jira.site.as_str())))
+        .filter(|record| record.get("site").and_then(Value::as_str) == Some(jira.account.as_str())))
 }
 
 fn bell_refused_recently(jira: &Jira) -> Result<bool> {
@@ -56,7 +56,7 @@ fn record_source(jira: &Jira, bell: bool, reason: &str) -> Result<()> {
     jira.host.store_set(
         SOURCE_KEY,
         Some(
-            json!({ "site": jira.site, "at": jira.host.now_ms()?, "bell": bell, "reason": reason }),
+            json!({ "site": jira.account, "at": jira.host.now_ms()?, "bell": bell, "reason": reason }),
         ),
     )
 }

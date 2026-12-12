@@ -261,6 +261,17 @@ pub fn branch_issue(branch: &str) -> Option<u64> {
     number(&digits)
 }
 
+/// Whether text can name a branch, tag, or commit, as git allows: no spaces, control characters, `..`, or any of
+/// `~^:?*[\`, and not too long for a request.
+pub fn valid_ref(text: &str) -> bool {
+    !text.is_empty()
+        && text.len() <= 250
+        && !text.contains("..")
+        && text
+            .chars()
+            .all(|c| !c.is_whitespace() && !c.is_control() && !"~^:?*[\\".contains(c))
+}
+
 /// A short, stable name for a secret, so storage can be kept per token without keeping the token. FNV-1a.
 pub fn fingerprint(text: &str) -> String {
     let mut hash: u64 = 0xcbf29ce484222325;
@@ -357,5 +368,9 @@ mod tests {
         assert_eq!(sentence("Not Found"), "Not Found.");
         assert_eq!(cut("abcdef", 3), "abc…");
         assert_ne!(fingerprint("a"), fingerprint("b"));
+        assert!(valid_ref("feature/12-x") && valid_ref("v2.4.0"));
+        for bad in ["", "a b", "x..y", "a:b", "a\\b", "a\nb", "a?b"] {
+            assert!(!valid_ref(bad), "{:?}", bad);
+        }
     }
 }

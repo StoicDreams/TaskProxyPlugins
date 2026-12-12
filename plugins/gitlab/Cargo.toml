@@ -1,6 +1,6 @@
 [package]
 name = "taskproxy-gitlab"
-version = "0.1.1"
+version = "0.1.2"
 description = "GitLab for Task Proxy"
 publish = false
 edition.workspace = true

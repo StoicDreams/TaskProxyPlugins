@@ -153,6 +153,19 @@ impl Plugin for GitHubPlugin {
         }
     }
 
+    fn create_release(
+        &self,
+        host: &dyn Host,
+        request: CreateReleaseRequest,
+    ) -> Result<CreatedRelease> {
+        match GitHub::connect(host)? {
+            Some(github) => releases::create(&github, &request),
+            None => Err(Error::new(
+                "GitHub needs a token for this project. Set it up in Tools > Plugins.",
+            )),
+        }
+    }
+
     fn notifications(
         &self,
         host: &dyn Host,
@@ -626,7 +639,8 @@ pub(crate) mod tests {
                 "gitBranchInfo",
                 "gitFileNotes",
                 "notifications",
-                "pullRequests"
+                "pullRequests",
+                "releases"
             ])
         );
         let pages: Vec<&str> = manifest["pages"]

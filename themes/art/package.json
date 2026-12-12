@@ -1,0 +1,51 @@
+{
+  "id": "art",
+  "name": "Art Movements",
+  "version": "1.0.0",
+  "description": "Themes from the art and design movements of the last two centuries.",
+  "categories": [
+    {"id": "art", "name": "Art"}
+  ],
+  "themes": [
+    {
+      "id": "bauhaus", "name": "Bauhaus", "category": "art", "dark": false,
+      "colors": { "background": "#f5f1e6", "title": "#111111", "primary": "#d62828", "secondary": "#e9e2cf", "tertiary": "#1d4e9e", "active": "#f2b705", "button": "#111111" },
+      "look": { "headingFont": "geometric", "headingStyle": "solid", "mark": "circle", "texture": "triangles", "segment": "ruled" }
+    },
+    {
+      "id": "memphis", "name": "Memphis", "category": "art", "dark": false,
+      "colors": { "background": "#fffaf4", "title": "#2b2d42", "primary": "#ff3e8a", "secondary": "#ffe3ec", "tertiary": "#00b3c6", "active": "#ffcc00", "button": "#6a4cff" },
+      "look": { "headingFont": "poster", "headingStyle": "shadow", "mark": "squiggle", "texture": "confetti", "segment": "comic", "glows": "both" }
+    },
+    {
+      "id": "ukiyo-e", "name": "Ukiyo-e", "category": "art", "dark": false,
+      "colors": { "background": "#f4ecd8", "title": "#1f3a5f", "primary": "#1f4e79", "secondary": "#e6dcc2", "tertiary": "#b33a3a", "active": "#4a6b3a", "button": "#2b4c7e" },
+      "look": { "headingFont": "serif", "headingStyle": "solid", "mark": "wave", "texture": "waves", "segment": "paper" }
+    },
+    {
+      "id": "art-nouveau", "name": "Art Nouveau", "category": "art", "dark": false,
+      "colors": { "background": "#f3f0e2", "title": "#3f5a3c", "primary": "#8a6d1d", "secondary": "#e4e0c8", "tertiary": "#7b3f61", "active": "#4f7a4a", "button": "#3f5a3c" },
+      "look": { "headingFont": "elegant", "headingStyle": "gradient", "mark": "flower", "texture": "leaves", "segment": "organic", "glows": "top" }
+    },
+    {
+      "id": "art-deco", "name": "Art Deco", "category": "art", "dark": true,
+      "colors": { "background": "#0e1116", "title": "#1c2230", "primary": "#d4af37", "secondary": "#222a36", "tertiary": "#1fa39a", "active": "#e8c66a", "button": "#b08d2a" },
+      "look": { "headingFont": "chiseled", "headingCaps": true, "headingStyle": "gradient", "mark": "diamond", "texture": "stripes", "segment": "carved", "glows": "top" }
+    },
+    {
+      "id": "synthwave", "name": "Synthwave", "category": "art", "dark": true,
+      "colors": { "background": "#1a0933", "title": "#2b0f54", "primary": "#ff2bd6", "secondary": "#341a5e", "tertiary": "#ffb02e", "active": "#2de2e6", "button": "#f6019d" },
+      "look": { "headingFont": "tech", "headingCaps": true, "headingStyle": "glow", "mark": "sun", "texture": "grid", "segment": "neon", "glows": "bottom" }
+    },
+    {
+      "id": "vaporwave", "name": "Vaporwave", "category": "art", "dark": true,
+      "colors": { "background": "#241734", "title": "#3a2352", "primary": "#ff71ce", "secondary": "#3c2a56", "tertiary": "#01cdfe", "active": "#05ffa1", "button": "#b967ff" },
+      "look": { "headingFont": "elegant", "headingStyle": "gradient", "mark": "cube", "texture": "tiles", "segment": "glass", "glows": "both" }
+    },
+    {
+      "id": "blueprint", "name": "Blueprint", "category": "art", "dark": true,
+      "colors": { "background": "#0b3d6e", "title": "#072d52", "primary": "#e8f1ff", "secondary": "#12487d", "tertiary": "#9fd3ff", "active": "#ffd166", "button": "#1d6fb8" },
+      "look": { "headingFont": "tech", "headingCaps": true, "headingStyle": "solid", "mark": "crosshair", "texture": "blueprint", "segment": "dashed" }
+    }
+  ]
+}

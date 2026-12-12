@@ -1,0 +1,79 @@
+{
+  "id": "developer",
+  "name": "Developer Palettes",
+  "version": "1.0.0",
+  "description": "Code editors' open-licensed palettes, in their official colours.",
+  "credits": [
+    {"name": "Solarized", "author": "Ethan Schoonover", "license": "MIT", "url": "https://ethanschoonover.com/solarized/"},
+    {"name": "Nord", "author": "Arctic Ice Studio and Sven Greb", "license": "MIT", "url": "https://www.nordtheme.com/"},
+    {"name": "Dracula and Alucard", "author": "Dracula Theme (Zeno Rocha)", "license": "MIT", "url": "https://draculatheme.com/"},
+    {"name": "Gruvbox", "author": "Pavel Pertsev (morhetz)", "license": "MIT", "url": "https://github.com/morhetz/gruvbox"},
+    {"name": "Catppuccin", "author": "Catppuccin", "license": "MIT", "url": "https://catppuccin.com/"},
+    {"name": "Tokyo Night", "author": "enkia", "license": "MIT", "url": "https://github.com/enkia/tokyo-night-vscode-theme"}
+  ],
+  "categories": [
+    {"id": "developer", "name": "Developer"}
+  ],
+  "themes": [
+    {
+      "id": "solarized-light", "name": "Solarized Light", "category": "developer", "dark": false,
+      "colors": { "background": "#fdf6e3", "title": "#586e75", "primary": "#268bd2", "secondary": "#eee8d5", "tertiary": "#d33682", "active": "#859900", "button": "#2aa198" },
+      "look": { "headingFont": "mono", "headingStyle": "solid", "mark": "rule", "texture": "noise", "segment": "paper" }
+    },
+    {
+      "id": "nord-snow", "name": "Nord Snow", "category": "developer", "dark": false,
+      "colors": { "background": "#eceff4", "title": "#2e3440", "primary": "#5e81ac", "secondary": "#e5e9f0", "tertiary": "#bf616a", "active": "#a3be8c", "button": "#81a1c1" },
+      "look": { "headingFont": "humanist", "headingStyle": "solid", "mark": "feather", "texture": "waves", "segment": "glass", "glows": "top" }
+    },
+    {
+      "id": "alucard", "name": "Alucard", "category": "developer", "dark": false,
+      "colors": { "background": "#fffbeb", "title": "#6c664b", "primary": "#644ac9", "secondary": "#cfcfde", "tertiary": "#a3144d", "active": "#14710a", "button": "#036a96" },
+      "look": { "headingFont": "geometric", "headingStyle": "gradient", "mark": "cube", "texture": "iso", "segment": "card" }
+    },
+    {
+      "id": "gruvbox-light", "name": "Gruvbox Light", "category": "developer", "dark": false,
+      "colors": { "background": "#fbf1c7", "title": "#3c3836", "primary": "#af3a03", "secondary": "#ebdbb2", "tertiary": "#076678", "active": "#427b58", "button": "#9d0006" },
+      "look": { "headingFont": "slab", "headingStyle": "solid", "mark": "chip", "texture": "grain", "segment": "carved" }
+    },
+    {
+      "id": "catppuccin-latte", "name": "Catppuccin Latte", "category": "developer", "dark": false,
+      "colors": { "background": "#eff1f5", "title": "#4c4f69", "primary": "#1e66f5", "secondary": "#ccd0da", "tertiary": "#fe640b", "active": "#179299", "button": "#8839ef" },
+      "look": { "headingFont": "rounded", "headingStyle": "gradient", "mark": "bean", "texture": "dots", "segment": "pill", "glows": "both" }
+    },
+    {
+      "id": "tokyo-night-light", "name": "Tokyo Night Light", "category": "developer", "dark": false,
+      "colors": { "background": "#d5d6db", "title": "#343b58", "primary": "#34548a", "secondary": "#cbccd1", "tertiary": "#5a4a78", "active": "#33635c", "button": "#965027" },
+      "look": { "headingFont": "geometric", "headingStyle": "solid", "mark": "moon", "texture": "streaks", "segment": "card", "glows": "top" }
+    },
+    {
+      "id": "solarized-dark", "name": "Solarized Dark", "category": "developer", "dark": true,
+      "colors": { "background": "#002b36", "title": "#073642", "primary": "#268bd2", "secondary": "#586e75", "tertiary": "#d33682", "active": "#859900", "button": "#2aa198" },
+      "look": { "headingFont": "mono", "headingStyle": "solid", "mark": "rule", "texture": "noise", "segment": "ruled" }
+    },
+    {
+      "id": "nord", "name": "Nord", "category": "developer", "dark": true,
+      "colors": { "background": "#2e3440", "title": "#3b4252", "primary": "#81a1c1", "secondary": "#434c5e", "tertiary": "#d08770", "active": "#8fbcbb", "button": "#5e81ac" },
+      "look": { "headingFont": "humanist", "headingStyle": "gradient", "mark": "feather", "texture": "waves", "segment": "glass", "glows": "both" }
+    },
+    {
+      "id": "dracula", "name": "Dracula", "category": "developer", "dark": true,
+      "colors": { "background": "#282a36", "title": "#44475a", "primary": "#ff79c6", "secondary": "#6272a4", "tertiary": "#bd93f9", "active": "#f1fa8c", "button": "#6272a4" },
+      "look": { "headingFont": "geometric", "headingStyle": "gradient", "mark": "moon", "texture": "iso", "segment": "glass", "glows": "top" }
+    },
+    {
+      "id": "gruvbox-dark", "name": "Gruvbox Dark", "category": "developer", "dark": true,
+      "colors": { "background": "#282828", "title": "#3c3836", "primary": "#fabd2f", "secondary": "#504945", "tertiary": "#d3869b", "active": "#b8bb26", "button": "#83a598" },
+      "look": { "headingFont": "slab", "headingStyle": "solid", "mark": "chip", "texture": "grain", "segment": "carved" }
+    },
+    {
+      "id": "catppuccin-mocha", "name": "Catppuccin Mocha", "category": "developer", "dark": true,
+      "colors": { "background": "#1e1e2e", "title": "#181825", "primary": "#89b4fa", "secondary": "#313244", "tertiary": "#fab387", "active": "#94e2d5", "button": "#cba6f7" },
+      "look": { "headingFont": "rounded", "headingStyle": "gradient", "mark": "bean", "texture": "dots", "segment": "pill", "glows": "both" }
+    },
+    {
+      "id": "tokyo-night", "name": "Tokyo Night", "category": "developer", "dark": true,
+      "colors": { "background": "#1a1b26", "title": "#16161e", "primary": "#bb9af7", "secondary": "#24283b", "tertiary": "#7dcfff", "active": "#9ece6a", "button": "#7aa2f7" },
+      "look": { "headingFont": "geometric", "headingStyle": "glow", "mark": "moon", "texture": "streaks", "segment": "glass", "glows": "bottom" }
+    }
+  ]
+}

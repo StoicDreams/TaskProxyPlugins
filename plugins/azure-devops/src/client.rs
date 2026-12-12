@@ -27,7 +27,7 @@ impl Repo {
             let parts: Vec<&str> = rest.split('/').collect();
             if let [org, project, name] = parts[..] {
                 return Some(Repo {
-                    org: format!("https://dev.azure.com/{org}"),
+                    org: format!("https://dev.azure.com/{}", org_segment(org)?),
                     project: decode(project),
                     name: decode(name),
                 });
@@ -40,22 +40,20 @@ impl Repo {
         let parts: Vec<&str> = rest.split('/').collect();
         match parts[..] {
             ["dev.azure.com", org, project, "_git", name] => Some(Repo {
-                org: format!("https://dev.azure.com/{org}"),
+                org: format!("https://dev.azure.com/{}", org_segment(org)?),
                 project: decode(project),
                 name: decode(name),
             }),
-            [host, project, "_git", name] if host.ends_with(".visualstudio.com") => Some(Repo {
+            [host, project, "_git", name] if is_visual_studio(host) => Some(Repo {
                 org: format!("https://{host}"),
                 project: decode(project),
                 name: decode(name),
             }),
-            [host, _collection, project, "_git", name] if host.ends_with(".visualstudio.com") => {
-                Some(Repo {
-                    org: format!("https://{host}"),
-                    project: decode(project),
-                    name: decode(name),
-                })
-            }
+            [host, _collection, project, "_git", name] if is_visual_studio(host) => Some(Repo {
+                org: format!("https://{host}"),
+                project: decode(project),
+                name: decode(name),
+            }),
             _ => None,
         }
     }
@@ -108,6 +106,33 @@ impl Repo {
             path.trim_start_matches('/')
         )
     }
+}
+
+/// Whether a remote's host is an organization's on visualstudio.com: a name alone, with no port and nothing that
+/// would make the address another host's, since the token is sent there.
+fn is_visual_studio(host: &str) -> bool {
+    host.strip_suffix(".visualstudio.com").is_some_and(|name| {
+        !name.is_empty()
+            && !name.starts_with(['.', '-'])
+            && name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
+    })
+}
+
+/// An organization's name from a remote, for an address: decoded, then encoded, so nothing in it is read as more of
+/// the address. `None` for a name that would leave the organization's own part of dev.azure.com.
+fn org_segment(org: &str) -> Option<String> {
+    let org = decode(org);
+    (!org.is_empty() && org != "." && org != "..").then(|| encode(&org))
+}
+
+/// Whether an address Azure DevOps answered with is one of its own pages, over https: on dev.azure.com, or an
+/// organization's on visualstudio.com.
+pub fn is_azure_address(url: &str) -> bool {
+    url.strip_prefix("https://")
+        .and_then(|rest| rest.split(['/', '?', '#']).next())
+        .is_some_and(|host| host == "dev.azure.com" || is_visual_studio(host))
 }
 
 /// A remote's path segment decoded: every `%XX`, read as UTF-8 (`Caf%C3%A9` is `Café`).
@@ -285,6 +310,44 @@ mod tests {
         );
         assert_eq!(base64(b":abc"), "OmFiYw==");
         assert_eq!(base64(b"ab"), "YWI=");
+    }
+
+    /// The token is sent to the organization a remote names, so a remote can only name Azure DevOps' own hosts.
+    #[test]
+    fn a_remote_never_names_another_host_as_the_organization() {
+        for remote in [
+            "https://evil.example#.visualstudio.com/Shop/_git/web",
+            "https://evil.example?.visualstudio.com/Shop/_git/web",
+            "https://evil.example:8443.visualstudio.com/Shop/_git/web",
+            "https://evil.example\\.visualstudio.com/Shop/_git/web",
+            "https://.visualstudio.com/Shop/_git/web",
+            "https://dev.azure.com/../Shop/_git/web",
+        ] {
+            assert_eq!(Repo::parse(remote), None, "{remote}");
+        }
+        assert_eq!(
+            Repo::parse("https://dev.azure.com/ac%20me%3Fx/Shop/_git/web").map(|r| r.org),
+            Some(String::from("https://dev.azure.com/ac%20me%3Fx"))
+        );
+        assert_eq!(
+            Repo::parse("git@ssh.dev.azure.com:v3/ac?me/Shop/web").map(|r| r.org),
+            Some(String::from("https://dev.azure.com/ac%3Fme"))
+        );
+        assert!(is_azure_address(
+            "https://dev.azure.com/acme/Shop/_build/results?buildId=9"
+        ));
+        assert!(is_azure_address(
+            "https://acme.visualstudio.com/Shop/_build"
+        ));
+        for other in [
+            "http://dev.azure.com/acme",
+            "https://dev.azure.com.evil.example/acme",
+            "https://evil.example/dev.azure.com",
+            "https://dev.azure.com@evil.example/acme",
+            "javascript:alert(1)",
+        ] {
+            assert!(!is_azure_address(other), "{other}");
+        }
     }
 
     #[test]

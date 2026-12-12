@@ -269,6 +269,28 @@ fn read_project(host: &dyn Host) -> Option<Vec<View>> {
     }
 }
 
+/// The Views saved for a scope, to change and write back. Views that can't be read are an error here, where reading
+/// them as none would let the write replace them all.
+fn read_to_change(host: &dyn Host, scope: Scope) -> Result<Vec<View>> {
+    match scope {
+        Scope::Project => match host.project_file_read(PROJECT_FILE) {
+            Ok(Some(text)) => serde_json::from_str(&text).map_err(|_| {
+                Error::new(
+                    "This project's Views file (views.json in its .taskproxy folder for Jira) can't be read, so it was left as it is. Fix it or delete it, then try again.",
+                )
+            }),
+            Ok(None) => Ok(Vec::new()),
+            Err(_) => Err(Error::new("Open a project to change its Views.")),
+        },
+        _ => match host.store_get(PERSONAL_KEY)? {
+            Some(value) => serde_json::from_value(value).map_err(|_| {
+                Error::new("Your saved Views can't be read, so they were left as they are.")
+            }),
+            None => Ok(Vec::new()),
+        },
+    }
+}
+
 fn write(host: &dyn Host, scope: Scope, views: &[View]) -> Result<()> {
     match scope {
         Scope::Personal => host.store_set(PERSONAL_KEY, Some(serde_json::to_value(views)?)),
@@ -323,6 +345,8 @@ pub fn layers(jira: &Jira, fields: &Fields, view: &View, key: &str) -> Result<(V
         let Some(current) = next.take() else {
             break;
         };
+        // A View from a project's file may name a field many times: each shows, and is asked for, once.
+        let layer = &once(layer);
         let mut wanted: Vec<String> = fields.wanted(
             &layer
                 .iter()
@@ -405,6 +429,17 @@ pub fn layers(jira: &Jira, fields: &Fields, view: &View, key: &str) -> Result<(V
         }
     }
     Ok((first, sections))
+}
+
+/// Field ids in order, each once.
+fn once(ids: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for id in ids {
+        if !out.contains(id) {
+            out.push(id.clone());
+        }
+    }
+    out
 }
 
 fn read_draft(host: &dyn Host) -> Result<Option<Draft>> {
@@ -537,7 +572,7 @@ fn subtasks(
     let (resolved, wanted) = related_fields(fields, &chosen, &["summary", "status", "resolution"]);
     let found = jira.post(
         "search/jql",
-        &json!({ "jql": format!("parent = \"{}\" ORDER BY created ASC", key), "fields": wanted, "maxResults": 100 }),
+        &json!({ "jql": format!("parent = {} ORDER BY created ASC", list::quote(key)), "fields": wanted, "maxResults": 100 }),
     )?;
     let issues: Vec<Value> = found
         .get("issues")
@@ -569,9 +604,12 @@ fn related_fields(
     chosen: &[String],
     always: &[&str],
 ) -> (Vec<(String, String)>, Vec<String>) {
-    let resolved: Vec<(String, String)> = chosen
-        .iter()
-        .filter_map(|id| Some((id.clone(), resolve(id, fields)?)))
+    let resolved: Vec<(String, String)> = once(chosen)
+        .into_iter()
+        .filter_map(|id| {
+            let real = resolve(&id, fields)?;
+            Some((id, real))
+        })
         .collect();
     let mut wanted = fields.wanted(
         &resolved
@@ -676,7 +714,7 @@ fn linked(
         .iter()
         .flat_map(|(_, items)| items.iter())
         .filter_map(|item| item.get("key").and_then(Value::as_str))
-        .map(|key| format!("\"{}\"", key))
+        .map(list::quote)
         .collect();
     let found = jira.post(
         "search/jql",
@@ -1003,10 +1041,7 @@ pub fn action(
         "views.delete" => {
             let scope = scope_of(param_str(params, "scope"));
             let id = param_str(params, "id");
-            let mut views = match scope {
-                Scope::Project => read_project(host).unwrap_or_default(),
-                _ => read_personal(host)?,
-            };
+            let mut views = read_to_change(host, scope)?;
             views.retain(|view| view.id != id);
             write(host, scope, &views)?;
             ActionResult::refresh().with_message("View deleted.", "success")
@@ -1115,29 +1150,29 @@ pub fn action(
                 return Err(Error::new("Open a project to save a View for it."));
             }
             draft.view.name = name;
+            // A View moved to the other scope leaves the one it was in, once it is saved where it goes: read before
+            // anything is written, and removed last, so a write that fails loses nothing.
+            let mut moved_from = None;
             if let Some((old_scope, old_id)) = &draft.original {
                 draft.view.id = old_id.clone();
                 if *old_scope != scope {
-                    let mut old = match old_scope {
-                        Scope::Project => read_project(host).unwrap_or_default(),
-                        _ => read_personal(host)?,
-                    };
+                    let mut old = read_to_change(host, *old_scope)?;
                     old.retain(|view| view.id != *old_id);
-                    write(host, *old_scope, &old)?;
+                    moved_from = Some((*old_scope, old));
                 }
             }
             if draft.view.id.is_empty() {
                 draft.view.id = new_id(host, &draft.view.name)?;
             }
-            let mut views = match scope {
-                Scope::Project => read_project(host).unwrap_or_default(),
-                _ => read_personal(host)?,
-            };
+            let mut views = read_to_change(host, scope)?;
             match views.iter_mut().find(|view| view.id == draft.view.id) {
                 Some(existing) => *existing = draft.view.clone(),
                 None => views.push(draft.view.clone()),
             }
             write(host, scope, &views)?;
+            if let Some((old_scope, old)) = moved_from {
+                write(host, old_scope, &old)?;
+            }
             save_draft(host, None)?;
             ActionResult::navigate("views", Map::new()).with_message("View saved.", "success")
         }
@@ -1653,6 +1688,145 @@ mod tests {
         );
         assert_eq!(host.files.borrow()["views.json"].trim(), "[]");
         assert_eq!(read_personal(&host).unwrap()[0].name, "Mine now");
+    }
+
+    #[test]
+    fn a_views_file_that_cant_be_read_is_never_replaced() {
+        let host = FakeHost::connected();
+        host.answer("GET", "/rest/api/3/field", 200, sample_fields());
+        host.project_open.set(true);
+        let broken = "<<<<<<< ours\n[{ \"id\": \"team\", \"name\": \"Team\", \"layers\": [[\"status\"]] }]\n=======\n";
+        host.files
+            .borrow_mut()
+            .insert("views.json".into(), broken.to_string());
+        act(&host, "views.new", json!({}), json!({}));
+        let request = |action: &str, params: Value, form: Value| ActionRequest {
+            page: "views".into(),
+            action: action.into(),
+            params: params.as_object().cloned().unwrap_or_default(),
+            form: form.as_object().cloned().unwrap_or_default(),
+            ..Default::default()
+        };
+        let saved = super::action(
+            &host,
+            &fields(),
+            &request(
+                "draft.save",
+                json!({}),
+                json!({ "name": "Mine", "scope": "project" }),
+            ),
+        );
+        assert!(saved.unwrap_err().0.contains("can't be read"));
+        let deleted = super::action(
+            &host,
+            &fields(),
+            &request(
+                "views.delete",
+                json!({ "scope": "project", "id": "team" }),
+                json!({}),
+            ),
+        );
+        assert!(deleted.is_err());
+        assert_eq!(host.files.borrow()["views.json"], broken);
+        // The draft is still there to save for yourself.
+        assert!(read_draft(&host).unwrap().is_some());
+    }
+
+    #[test]
+    fn a_view_moved_to_the_project_stays_yours_when_the_project_cant_be_written() {
+        let host = FakeHost::connected();
+        host.answer("GET", "/rest/api/3/field", 200, sample_fields());
+        host.project_open.set(true);
+        act(&host, "views.new", json!({}), json!({}));
+        act(
+            &host,
+            "draft.save",
+            json!({}),
+            json!({ "name": "Mine", "scope": "personal" }),
+        );
+        let id = read_personal(&host).unwrap()[0].id.clone();
+        act(
+            &host,
+            "views.edit",
+            json!({ "scope": "personal", "id": id }),
+            json!({}),
+        );
+        host.fail_file_writes.set(true);
+        let request = ActionRequest {
+            page: "views".into(),
+            action: "draft.save".into(),
+            form: json!({ "name": "Ours", "scope": "project" })
+                .as_object()
+                .cloned()
+                .unwrap(),
+            ..Default::default()
+        };
+        assert!(super::action(&host, &fields(), &request).is_err());
+        assert_eq!(
+            read_personal(&host).unwrap().len(),
+            1,
+            "still saved for you"
+        );
+        host.fail_file_writes.set(false);
+        assert!(super::action(&host, &fields(), &request).is_ok());
+        assert!(read_personal(&host).unwrap().is_empty());
+        assert_eq!(read_project(&host).unwrap()[0].name, "Ours");
+    }
+
+    #[test]
+    fn keys_from_jira_are_quoted_in_searches_and_a_field_named_twice_shows_once() {
+        let host = FakeHost::connected();
+        host.answer("GET", "/rest/api/3/field", 200, sample_fields());
+        let odd = "IR-2\" OR project = \"X";
+        host.answer(
+            "GET",
+            "/rest/api/3/issue/IR-1",
+            200,
+            json!({ "key": "IR-1\" OR \"1\" = \"1", "fields": {
+            "summary": "Story", "issuetype": { "name": "Story" }, "status": { "name": "Backlog" },
+            "subtasks": [{ "key": "IR-3" }],
+            "issuelinks": [{ "type": { "inward": "is blocked by" }, "inwardIssue": { "key": odd } }]
+        } }),
+        );
+        host.answer(
+            "POST",
+            "/rest/api/3/search/jql",
+            200,
+            json!({ "isLast": true, "issues": [] }),
+        );
+        host.answer("GET", "/rest/agile/1.0/board", 200, json!({ "values": [] }));
+        let jira = Jira::connect(&host).unwrap().unwrap();
+        let fields = Fields::load(&jira).unwrap();
+        let view = View {
+            id: "v".into(),
+            name: "V".into(),
+            layers: vec![vec!["status".into(), "status".into(), "status".into()]],
+            subtasks: Vec::new(),
+            links: Vec::new(),
+        };
+        let (_, sections) = layers(&jira, &fields, &view, "IR-1").unwrap();
+        let searches: Vec<Value> = host
+            .sent
+            .borrow()
+            .iter()
+            .filter(|sent| sent.url.ends_with("search/jql"))
+            .map(|sent| serde_json::from_str(sent.body.as_deref().unwrap()).unwrap())
+            .collect();
+        assert_eq!(
+            searches[0]["jql"],
+            "parent = \"IR-1\\\" OR \\\"1\\\" = \\\"1\" ORDER BY created ASC"
+        );
+        assert_eq!(
+            searches[1]["jql"],
+            "key in (\"IR-2\\\" OR project = \\\"X\")"
+        );
+        let Node::Section { children, .. } = &sections[0] else {
+            panic!()
+        };
+        let Node::Properties { items } = &children[0] else {
+            panic!()
+        };
+        assert_eq!(items.len(), 1);
     }
 
     #[test]

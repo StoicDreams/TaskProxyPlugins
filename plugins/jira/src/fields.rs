@@ -331,7 +331,19 @@ impl Fields {
 
 /// `2026-11-10T14:05:00.000+0000` as `2026-11-10 14:05`, and dates as they are.
 pub fn short_date(text: &str) -> String {
-    if text.len() >= 16 && text.as_bytes()[10] == b'T' {
+    // Only a date and time is cut: any other text, such as a summary with a T in the same place, stays whole.
+    let shaped = text.len() >= 16
+        && text
+            .bytes()
+            .take(16)
+            .enumerate()
+            .all(|(at, byte)| match at {
+                4 | 7 => byte == b'-',
+                10 => byte == b'T',
+                13 => byte == b':',
+                _ => byte.is_ascii_digit(),
+            });
+    if shaped {
         format!("{} {}", &text[..10], &text[11..16])
     } else {
         text.to_string()
@@ -434,10 +446,15 @@ pub fn parse_duration(text: &str) -> std::result::Result<u64, String> {
     if text.is_empty() {
         return Err(HELP.into());
     }
+    // More than this isn't an estimate, and `inf` or `1e300` would otherwise become the largest number there is.
+    const MOST_SECONDS: f64 = 1_000_000.0 * 3600.0;
+    let whole = |seconds: f64| {
+        (seconds.is_finite() && (0.0..=MOST_SECONDS).contains(&seconds))
+            .then(|| seconds.round() as u64)
+            .ok_or_else(|| HELP.to_string())
+    };
     if let Ok(hours) = text.parse::<f64>() {
-        return (hours >= 0.0)
-            .then(|| (hours * 3600.0).round() as u64)
-            .ok_or_else(|| HELP.into());
+        return whole(hours * 3600.0);
     }
     let mut total = 0.0;
     let mut number = String::new();
@@ -463,7 +480,7 @@ pub fn parse_duration(text: &str) -> std::result::Result<u64, String> {
     if !number.is_empty() || units == 0 {
         return Err(HELP.into());
     }
-    Ok(total.round() as u64)
+    whole(total)
 }
 
 /// A value as short text, for tables and lists of values.
@@ -784,6 +801,34 @@ mod tests {
         for wrong in ["", "2d", "h", "8 h x", "-1", "m5"] {
             assert!(parse_duration(wrong).is_err(), "{:?}", wrong);
         }
+    }
+
+    #[test]
+    fn only_dates_are_shortened_and_other_text_stays_whole() {
+        assert_eq!(
+            short_date("2026-11-10T14:05:31.000+0000"),
+            "2026-11-10 14:05"
+        );
+        assert_eq!(short_date("2026-11-10"), "2026-11-10");
+        // A summary with a T where a date has one, and one with a longer character where the cut would land.
+        assert_eq!(
+            short_date("Implement The new login"),
+            "Implement The new login"
+        );
+        let accented = "0123456789Tabcd\u{e9}f";
+        assert_eq!(short_date(accented), accented);
+        assert_eq!(
+            value_node("summary", &json!("Implement The new login")),
+            ui::text("Implement The new login")
+        );
+    }
+
+    #[test]
+    fn times_too_large_to_be_estimates_are_refused() {
+        for wrong in ["inf", "infinity", "1e300", "nan", "99999999999999999999h"] {
+            assert!(parse_duration(wrong).is_err(), "{:?}", wrong);
+        }
+        assert_eq!(parse_duration("40h"), Ok(144_000));
     }
 
     #[test]

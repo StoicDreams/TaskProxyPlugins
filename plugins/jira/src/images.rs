@@ -2,14 +2,20 @@
 //! request can read, so the plugin downloads them and sends them as data URIs, which are all Task Proxy will show.
 use crate::adf;
 use crate::client::{Jira, encode};
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use taskproxy_plugin_sdk::ui::Node;
 use taskproxy_plugin_sdk::{Value, host_supports};
 
 /// At most this many images are downloaded for one field.
 const MAX_IMAGES: usize = 8;
+/// At most this many images are downloaded for all of an issue's comments, however many comments show one.
+const MAX_COMMENT_IMAGES: usize = 24;
 /// Larger attachments are shown by their thumbnail.
 const FULL_SIZE_MAX: u64 = 2 * 1024 * 1024;
+/// An image that comes back larger than this as base64 is left out, whatever size Jira said it was: a full-size
+/// image's base64, and some room.
+const BASE64_MAX: usize = (FULL_SIZE_MAX as usize / 3 + 1) * 4 + 1024;
 /// Types Task Proxy draws from a data URI.
 const DRAWN: [&str; 7] = [
     "image/png",
@@ -99,18 +105,25 @@ pub fn for_field(jira: &Jira, key: &str, real: &str, doc: &Value) -> BTreeMap<St
         jira,
         attachment_ids(doc, rendered, &attachments),
         &attachments,
+        &Cell::new(MAX_IMAGES),
     )
 }
 
-/// Downloads each found attachment as a data URI, named by its place among the document's images.
+/// Downloads each found attachment as a data URI, named by its place among the document's images, while `left`
+/// says more may be asked for: it counts down with each one.
 fn download(
     jira: &Jira,
     ids: Vec<Option<String>>,
     attachments: &[Value],
+    left: &Cell<usize>,
 ) -> BTreeMap<String, String> {
     let mut images = BTreeMap::new();
     for (index, id) in ids.into_iter().enumerate().take(MAX_IMAGES) {
         let Some(id) = id else { continue };
+        if left.get() == 0 {
+            break;
+        }
+        left.set(left.get() - 1);
         let attachment = attachments
             .iter()
             .find(|attachment| attachment.get("id").and_then(Value::as_str) == Some(id.as_str()));
@@ -135,7 +148,10 @@ fn download(
         };
         if let Ok(Some(body)) = jira.get_base64(&path) {
             let body: String = body.split_whitespace().collect();
-            if !body.is_empty() {
+            let base64 = body
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'='));
+            if !body.is_empty() && body.len() <= BASE64_MAX && base64 {
                 images.insert(
                     adf::media_name(index),
                     format!(
@@ -186,6 +202,7 @@ pub fn comments(jira: &Jira, key: &str, value: &Value) -> Node {
                 .collect()
         })
         .unwrap_or_default();
+    let left = Cell::new(MAX_COMMENT_IMAGES);
     crate::fields::comments_with(value, |comment| {
         let body = comment.get("body").unwrap_or(&Value::Null);
         if adf::media_nodes(body).is_empty() {
@@ -195,7 +212,12 @@ pub fn comments(jira: &Jira, key: &str, value: &Value) -> Node {
         let html = rendered.get(id).copied().unwrap_or("");
         let (text, _) = adf::to_markdown_with_media(body);
         Node::Markdown {
-            images: download(jira, attachment_ids(body, html, &attachments), &attachments),
+            images: download(
+                jira,
+                attachment_ids(body, html, &attachments),
+                &attachments,
+                &left,
+            ),
             text,
             toggle: false,
         }
@@ -291,6 +313,82 @@ mod tests {
                 .filter(|request| request.url.contains("attachment/"))
                 .all(|request| request.encoding.as_deref() == Some("base64"))
         );
+    }
+
+    #[test]
+    fn an_image_larger_than_jira_said_or_not_base64_is_left_out() {
+        let host = FakeHost::connected();
+        *host.spec.borrow_mut() = Some("0.1.3".into());
+        host.answer(
+            "GET",
+            "/rest/api/3/issue/P-1",
+            200,
+            json!({
+                "fields": { "attachment": [
+                    { "id": "10001", "filename": "one.png", "mimeType": "image/png", "size": 100 },
+                    { "id": "10002", "filename": "big.png", "mimeType": "image/png", "size": 100 }
+                ] },
+                "renderedFields": { "description": "<img src=\"/rest/api/3/attachment/content/10001\"><img src=\"/rest/api/3/attachment/content/10002\">" }
+            }),
+        );
+        host.answer(
+            "GET",
+            "/rest/api/3/attachment/content/10001?redirect=false",
+            200,
+            json!("A".repeat(BASE64_MAX + 4)),
+        );
+        host.answer(
+            "GET",
+            "/rest/api/3/attachment/content/10002?redirect=false",
+            200,
+            json!("<html>\"onerror=x"),
+        );
+        let jira = Jira::connect(&host).unwrap().unwrap();
+        assert!(for_field(&jira, "P-1", "description", &doc()).is_empty());
+    }
+
+    #[test]
+    fn comments_download_only_so_many_images_between_them() {
+        let host = FakeHost::connected();
+        *host.spec.borrow_mut() = Some("0.1.3".into());
+        let count = MAX_COMMENT_IMAGES + 10;
+        let attachments: Vec<Value> = (0..count)
+            .map(|n| json!({ "id": format!("{}", 20000 + n), "filename": "a.png", "mimeType": "image/png", "size": 10 }))
+            .collect();
+        let rendered: Vec<Value> = (0..count)
+            .map(|n| json!({ "id": n.to_string(), "body": format!("<img src=\"/rest/api/3/attachment/content/{}\">", 20000 + n) }))
+            .collect();
+        host.answer(
+            "GET",
+            "/rest/api/3/issue/P-1",
+            200,
+            json!({ "fields": { "attachment": attachments }, "renderedFields": { "comment": { "comments": rendered } } }),
+        );
+        for n in 0..count {
+            host.answer(
+                "GET",
+                &format!(
+                    "/rest/api/3/attachment/content/{}?redirect=false",
+                    20000 + n
+                ),
+                200,
+                json!("iVBORw0K"),
+            );
+        }
+        let comments_value: Vec<Value> = (0..count)
+            .map(|n| json!({ "id": n.to_string(), "body": { "type": "doc", "content": [
+                { "type": "mediaSingle", "content": [{ "type": "media", "attrs": { "id": "u", "type": "file" } }] }
+            ] } }))
+            .collect();
+        let jira = Jira::connect(&host).unwrap().unwrap();
+        comments(&jira, "P-1", &json!({ "comments": comments_value }));
+        let downloads = host
+            .sent
+            .borrow()
+            .iter()
+            .filter(|request| request.url.contains("attachment/content/"))
+            .count();
+        assert_eq!(downloads, MAX_COMMENT_IMAGES);
     }
 
     #[test]

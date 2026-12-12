@@ -6,7 +6,8 @@ use crate::logs;
 use crate::pulls::run_badge;
 use crate::repo::{self, Slug};
 use crate::util::{
-    duration, encode, encode_path, fence, form, form_bool, list, number, param, params, text, when,
+    duration, encode, encode_path, fence, form, form_bool, list, number, param, params, text,
+    valid_ref, when,
 };
 use crate::yaml::{self, Kind};
 use crate::{go_to, open_on_github, side};
@@ -16,15 +17,6 @@ use taskproxy_plugin_sdk::{ActionRequest, ActionResult, Error, Map, Result, Valu
 const PER_PAGE: u64 = 25;
 /// Lines shown of each step of a log, its last ones, so a long log stays quick to draw.
 const LINES_SHOWN: usize = 1000;
-
-fn valid_branch(branch: &str) -> bool {
-    !branch.is_empty()
-        && branch.len() <= 250
-        && !branch.contains("..")
-        && branch
-            .chars()
-            .all(|c| !c.is_whitespace() && !c.is_control() && !"~^:?*[\\".contains(c))
-}
 
 fn id_param(page_params: &Map<String, Value>, name: &str, what: &str) -> Result<u64> {
     let given = param(page_params, name);
@@ -37,7 +29,7 @@ pub fn runs(github: &GitHub, page_params: &Map<String, Value>) -> Result<Node> {
     let slug = context.slug().clone();
     let workflows = cache::workflows(github, &slug)?;
     let branch = Some(param(page_params, "branch"))
-        .filter(|branch| valid_branch(branch))
+        .filter(|branch| valid_ref(branch))
         .unwrap_or_default();
     let workflow = number(&param(page_params, "workflow"))
         .filter(|id| workflows.iter().any(|(w, ..)| w == id));
@@ -498,14 +490,14 @@ pub fn dispatch(github: &GitHub, page_params: &Map<String, Value>) -> Result<Nod
     let (name, path) = workflow_of(github, &slug, id)?;
     let info = cache::repo_info(github, &slug)?;
     let asked = param(page_params, "ref");
-    let reference = if valid_branch(&asked) {
+    let reference = if valid_ref(&asked) {
         asked
     } else {
         context
             .repo
             .branch
             .clone()
-            .filter(|branch| valid_branch(branch))
+            .filter(|branch| valid_ref(branch))
             .unwrap_or(info.default_branch.clone())
     };
     let file_path = |at: &str| {
@@ -653,7 +645,7 @@ pub fn action(github: &GitHub, request: &ActionRequest) -> Result<Option<ActionR
     let result = match request.action.as_str() {
         "runs.search" => {
             let branch = form(request, "branch");
-            if !branch.is_empty() && !valid_branch(&branch) {
+            if !branch.is_empty() && !valid_ref(&branch) {
                 return Ok(Some(ActionResult::default().with_message(
                     format!("'{}' is not a branch name.", branch),
                     "warning",
@@ -707,7 +699,7 @@ pub fn action(github: &GitHub, request: &ActionRequest) -> Result<Option<ActionR
         "dispatch.run" => {
             let (slug, id) = (slug()?, id_param(p, "workflow", "a workflow")?);
             let reference = form(request, "ref");
-            if !valid_branch(&reference) {
+            if !valid_ref(&reference) {
                 return Ok(Some(
                     ActionResult::default()
                         .with_message("Name the branch or tag to run it on.", "warning"),

@@ -52,10 +52,10 @@ pub fn reference(id: u64) -> String {
 /// A ticket's id from a key or search: `12345`, `#12345` or `TDX#12345`.
 pub fn ticket_id(text: &str) -> Option<u64> {
     let text = text.trim();
-    let text = if text.len() > 4 && text[..4].eq_ignore_ascii_case("TDX#") {
-        &text[4..]
-    } else {
-        text.trim_start_matches('#')
+    // (`get`, not a slice: a search's fourth byte may be inside a longer character)
+    let text = match text.get(..4) {
+        Some(start) if start.eq_ignore_ascii_case("TDX#") => &text[4..],
+        _ => text.trim_start_matches('#'),
     };
     text.parse().ok()
 }
@@ -140,8 +140,12 @@ fn open_link(url: &str, label: &str) -> Node {
 /// Open tickets, newest first: assigned to `uid` when given, else everyone's, holding `search` (a typed id finds that
 /// ticket).
 fn search(tdx: &Tdx, search: &str, uid: Option<&str>) -> Result<Vec<Value>> {
-    if let Some(id) = ticket_id(search) {
-        return Ok(vec![tdx.get(tdx.app(&format!("tickets/{id}")))?]);
+    // A number typed finds that ticket; one that isn't a ticket's (or can't be seen) is searched for as text, rather
+    // than failing the search
+    if let Some(id) = ticket_id(search)
+        && let Ok(ticket) = tdx.get(tdx.app(&format!("tickets/{id}")))
+    {
+        return Ok(vec![ticket]);
     }
     let mut body = json!({ "MaxResults": MOST, "StatusClassIDs": OPEN_STATUS_CLASSES });
     if !search.trim().is_empty() {
@@ -572,6 +576,9 @@ mod tests {
         assert_eq!(ticket_id("tdx#7"), Some(7));
         assert_eq!(ticket_id("#7"), Some(7));
         assert_eq!(ticket_id("printer"), None);
+        // Text whose fourth byte is inside a longer character is no id, and no crash.
+        assert_eq!(ticket_id("ab\u{20ac}"), None);
+        assert_eq!(ticket_id("\u{65e5}\u{672c}\u{8a9e}"), None);
         assert_eq!(reference(12345), "TDX#12345");
         assert_eq!(
             plain("<p>One &amp; two</p><p>Three<br/>four &lt;x&gt;</p>"),
@@ -810,6 +817,25 @@ mod tests {
             found.iter().map(|t| t.title.as_str()).collect::<Vec<_>>(),
             ["VPN"]
         );
+    }
+
+    /// A number typed that isn't a ticket's id is searched for as text, not answered with an error.
+    #[test]
+    fn a_number_that_is_no_tickets_id_is_searched_for_as_text() {
+        let host = FakeHost::signed_in();
+        host.answer("GET", "42/tickets/2026", 404, json!({}));
+        list_answer(&host);
+        let found = TeamDynamixPlugin
+            .tickets(
+                &host,
+                TicketsRequest {
+                    search: String::from("2026"),
+                    everyone: true,
+                },
+            )
+            .unwrap();
+        assert_eq!(found.len(), 2);
+        assert_eq!(host.last_body()["SearchText"], "2026");
     }
 
     /// A pushed commit is noted in the feed as plain text, moving the ticket to the status chosen; the moves offered

@@ -1,6 +1,6 @@
 //! Which GitHub repository a page is about: the project's repos whose remotes are on github.com, from Task Proxy's
 //! `gitRemotes`, the selected repo's `origin` first. A project with several has a picker on each page, and the
-//! choice is remembered for that set of repositories, since storage is shared by every project.
+//! choice is remembered for that set of repositories.
 use crate::util::{encode, param, params};
 use taskproxy_plugin_sdk::ui::{Action, Choice, Node};
 use taskproxy_plugin_sdk::{ActionRequest, ActionResult, Error, Host, Map, Result, Value, json};
@@ -122,10 +122,11 @@ pub fn found(host: &dyn Host) -> Result<Vec<Found>> {
             });
         }
     }
-    // A fork's parent, where its pull requests go, once GitHub said which it is.
+    // A fork's parent, where its pull requests go, once GitHub said which it is to the token set now.
+    let account = crate::client::account_key(host).unwrap_or_default();
     for index in 0..list.len() {
         let fork = list[index].clone();
-        if let Some(parent) = crate::cache::stored_parent(host, &fork.slug)
+        if let Some(parent) = crate::cache::stored_parent(host, &account, &fork.slug)
             && !list.iter().any(|known| known.slug == parent)
         {
             list.push(Found {
@@ -140,7 +141,7 @@ pub fn found(host: &dyn Host) -> Result<Vec<Found>> {
     Ok(list)
 }
 
-/// Where the choice is kept: by the set of repositories, so each project with that set remembers its own.
+/// Where the choice is kept: by the set of repositories, so it is asked again when the project's remotes change.
 fn choice_key(list: &[Found]) -> String {
     let mut slugs: Vec<String> = list
         .iter()

@@ -1,0 +1,38 @@
+{
+  "id": "workspace",
+  "name": "Workspace",
+  "version": "1.0.0",
+  "description": "Themes from the desk: boards, paper and notebooks.",
+  "themes": [
+    {
+      "id": "notebook", "name": "Notebook", "category": "classic", "dark": false,
+      "colors": { "background": "#fdfdf8", "title": "#1d3f8f", "primary": "#1e4fbf", "secondary": "#e8eef8", "tertiary": "#d6336c", "active": "#2f855a", "button": "#1e4fbf" },
+      "look": { "headingFont": "hand", "headingStyle": "solid", "mark": "squiggle", "texture": "ruled", "segment": "sketch" }
+    },
+    {
+      "id": "parchment", "name": "Parchment", "category": "classic", "dark": false,
+      "colors": { "background": "#f1e6c8", "title": "#5a3b1c", "primary": "#7b3f12", "secondary": "#e3d3a8", "tertiary": "#2f4f6f", "active": "#4f6b2a", "button": "#6b3a16" },
+      "look": { "headingFont": "chiseled", "headingCaps": true, "headingStyle": "solid", "mark": "quill", "texture": "grain", "segment": "paper" }
+    },
+    {
+      "id": "newsprint", "name": "Newsprint", "category": "classic", "dark": false,
+      "colors": { "background": "#f2f0ea", "title": "#1a1a1a", "primary": "#222222", "secondary": "#e1ded6", "tertiary": "#b3261e", "active": "#3c5a78", "button": "#2b2b2b" },
+      "look": { "headingFont": "serif", "headingStyle": "plain", "mark": "rule", "texture": "halftone", "segment": "ruled" }
+    },
+    {
+      "id": "graph-paper", "name": "Graph Paper", "category": "classic", "dark": false,
+      "colors": { "background": "#f7fbff", "title": "#1e3a5f", "primary": "#2563a8", "secondary": "#e2eef9", "tertiary": "#c2410c", "active": "#0f766e", "button": "#2563a8" },
+      "look": { "headingFont": "tech", "headingCaps": true, "headingStyle": "solid", "mark": "diamond", "texture": "grid", "segment": "dashed" }
+    },
+    {
+      "id": "whiteboard", "name": "Whiteboard", "category": "classic", "dark": false,
+      "colors": { "background": "#fbfcfd", "title": "#1f2937", "primary": "#1d4ed8", "secondary": "#eef1f5", "tertiary": "#dc2626", "active": "#15803d", "button": "#111827" },
+      "look": { "headingFont": "hand", "headingStyle": "highlight", "mark": "marker", "texture": "noise", "segment": "card" }
+    },
+    {
+      "id": "chalkboard", "name": "Chalkboard", "category": "classic", "dark": true,
+      "colors": { "background": "#263a2f", "title": "#1c2b23", "primary": "#f4f1e8", "secondary": "#33493d", "tertiary": "#f6d36b", "active": "#9fd8f0", "button": "#4f7a63" },
+      "look": { "headingFont": "hand", "headingStyle": "solid", "mark": "squiggle", "texture": "noise", "segment": "sketch" }
+    }
+  ]
+}

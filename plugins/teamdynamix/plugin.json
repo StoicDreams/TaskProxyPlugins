@@ -1,7 +1,7 @@
 {
     "id": "teamdynamix",
     "name": "TeamDynamix",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "spec": ["0.1.7"],
     "apiVersion": 1,
     "description": "Your TeamDynamix tickets without leaving Task Proxy: the open tickets you're responsible for, each opened beside the list with its feed, a comment box, its status changed in place, and the header's timer started on it; commits linked to tickets as TDX#12345 with a note in the feed once pushed, and time logged as a feed comment. On your organization's own TeamDynamix server.",

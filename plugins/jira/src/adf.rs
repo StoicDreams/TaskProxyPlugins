@@ -69,14 +69,11 @@ pub fn media_nodes(doc: &Value) -> Vec<&Value> {
     out
 }
 
-/// The block holding each image, such as a `mediaSingle`, by image number.
-fn media_blocks(doc: &Value) -> Vec<Value> {
+/// Which of the document's blocks holds each image, such as a `mediaSingle`, by image number.
+fn media_blocks(doc: &Value) -> Vec<usize> {
     let mut out = Vec::new();
-    for block in children(doc) {
-        let count = media_nodes(block).len();
-        for _ in 0..count {
-            out.push(block.clone());
-        }
+    for (at, block) in children(doc).iter().enumerate() {
+        out.extend(std::iter::repeat_n(at, media_nodes(block).len()));
     }
     out
 }
@@ -85,11 +82,12 @@ fn media_blocks(doc: &Value) -> Vec<Value> {
 /// `original`, so editing a description keeps its images.
 pub fn from_markdown_keeping_media(markdown: &str, original: &Value) -> Value {
     let mut doc = from_markdown(markdown);
+    let blocks = children(original);
     let kept = media_blocks(original);
     if kept.is_empty() {
         return doc;
     }
-    let mut used = vec![false; kept.len()];
+    let mut used = vec![false; blocks.len()];
     if let Some(content) = doc.get_mut("content").and_then(Value::as_array_mut) {
         for block in content.iter_mut() {
             if block.get("type").and_then(Value::as_str) != Some("paragraph") {
@@ -99,21 +97,13 @@ pub fn from_markdown_keeping_media(markdown: &str, original: &Value) -> Value {
                 .iter()
                 .filter_map(|node| node.get("text").and_then(Value::as_str))
                 .collect();
+            // A block with several images is put back once, for the first of them the markdown names.
             if let Some(index) = image_reference(text.trim())
-                && index < kept.len()
-                && !used[index]
+                && let Some(&at) = kept.get(index)
+                && !used[at]
             {
-                // A block with several images is put back once, for its first one.
-                let first = kept
-                    .iter()
-                    .position(|other| other == &kept[index])
-                    .unwrap_or(index);
-                for (other, flag) in used.iter_mut().enumerate() {
-                    if kept[other] == kept[first] {
-                        *flag = true;
-                    }
-                }
-                *block = kept[first].clone();
+                used[at] = true;
+                *block = blocks[at].clone();
             }
         }
     }
@@ -216,10 +206,7 @@ fn block(node: &Value, out: &mut String) {
                 out.push_str(&numbered.join("\n\n"));
             }
         }
-        "blockCard" | "embedCard" => {
-            let url = attr_str(node, "url");
-            out.push_str(&format!("<{}>", url));
-        }
+        "blockCard" | "embedCard" => out.push_str(&card(attr_str(node, "url"))),
         _ if node.get("content").is_some() => blocks(node.get("content"), out, ""),
         _ => out.push_str(&inline(std::slice::from_ref(node))),
     }
@@ -319,7 +306,10 @@ fn inline(nodes: &[Value]) -> String {
                         "strong" => text = format!("**{}**", text),
                         "em" => text = format!("*{}*", text),
                         "strike" => text = format!("~~{}~~", text),
-                        "link" => link = Some(attr_str(mark, "href").to_string()),
+                        // Any other kind of address, such as `javascript:`, is left out, and its text shown.
+                        "link" => {
+                            link = Some(attr_str(mark, "href")).filter(|href| is_web_address(href))
+                        }
                         _ => {}
                     }
                 }
@@ -341,13 +331,31 @@ fn inline(nodes: &[Value]) -> String {
                     text
                 });
             }
-            "inlineCard" => out.push_str(&format!("<{}>", attr_str(node, "url"))),
+            "inlineCard" => out.push_str(&card(attr_str(node, "url"))),
             "status" => out.push_str(&format!("`{}`", attr_str(node, "text"))),
             "date" => out.push_str(&format_timestamp(attr_str(node, "timestamp"))),
             _ => out.push_str(&inline(children(node))),
         }
     }
     out
+}
+
+/// Whether a document's address is one a link may go to: a web page, or an email address.
+fn is_web_address(href: &str) -> bool {
+    let lower = href.to_ascii_lowercase();
+    ["https://", "http://", "mailto:"]
+        .iter()
+        .any(|scheme| lower.starts_with(scheme))
+        && !href.chars().any(|c| c.is_whitespace() || c.is_control())
+}
+
+/// A card's address as a link, or as text when it isn't a web address.
+fn card(url: &str) -> String {
+    if is_web_address(url) && !url.contains(['<', '>']) {
+        format!("<{}>", url)
+    } else {
+        format!("`{}`", url.replace('`', "'"))
+    }
 }
 
 /// A date node's timestamp, in milliseconds, as YYYY-MM-DD.
@@ -372,6 +380,16 @@ fn format_timestamp(millis: &str) -> String {
 /// Markdown as typed in a comment or description, as a document. Covers paragraphs, headings, lists, quotes,
 /// code blocks, rules, and inline bold, italics, code, and links.
 pub fn from_markdown(markdown: &str) -> Value {
+    blocks_from(markdown, 0)
+}
+
+/// Quotes inside quotes are read this deep, and any deeper stay text, so a line of nothing but `> > > ...` can't
+/// nest without end.
+const MOST_QUOTES: usize = 16;
+
+/// The document for markdown that is `depth` quotes deep.
+fn blocks_from(markdown: &str, depth: usize) -> Value {
+    let quotes = depth < MOST_QUOTES;
     let lines: Vec<&str> = markdown.lines().collect();
     let mut content = Vec::new();
     let mut index = 0;
@@ -411,13 +429,14 @@ pub fn from_markdown(markdown: &str) -> Value {
             index += 1;
             continue;
         }
-        if trimmed.starts_with("> ") || trimmed == ">" {
+        // A quote is any line starting with `>`, with or without a space after it, as the paragraph below ends at one.
+        if quotes && trimmed.starts_with('>') {
             let mut quoted = Vec::new();
             while index < lines.len() && lines[index].trim().starts_with('>') {
                 quoted.push(lines[index].trim().trim_start_matches('>').trim_start());
                 index += 1;
             }
-            let inner = from_markdown(&quoted.join("\n"));
+            let inner = blocks_from(&quoted.join("\n"), depth + 1);
             content.push(json!({ "type": "blockquote", "content": inner["content"] }));
             continue;
         }
@@ -445,7 +464,7 @@ pub fn from_markdown(markdown: &str) -> Value {
                 || current.starts_with("```")
                 || heading_level(current).is_some()
                 || list_item(current).is_some()
-                || current.starts_with('>')
+                || (quotes && current.starts_with('>'))
             {
                 break;
             }
@@ -540,47 +559,86 @@ fn list_item(line: &str) -> Option<(bool, &str)> {
     None
 }
 
+/// Where each of a line's marks is next found, so the line is read once for each kind of mark however many it has.
+struct Marks<'a> {
+    text: &'a str,
+    /// Each mark looked for so far, with where it was last found: `None` once there are no more of it.
+    seen: Vec<(&'static str, Option<usize>)>,
+}
+
+impl Marks<'_> {
+    /// Where `mark` next starts at or after `from`. Each mark is asked for from further along every time.
+    fn next(&mut self, mark: &'static str, from: usize) -> Option<usize> {
+        let known = self.seen.iter().position(|(seen, _)| *seen == mark);
+        if let Some(known) = known {
+            match self.seen[known].1 {
+                None => return None,
+                Some(at) if at >= from => return Some(at),
+                Some(_) => {}
+            }
+        }
+        let found = self
+            .text
+            .get(from..)
+            .and_then(|rest| rest.find(mark))
+            .map(|at| at + from);
+        match known {
+            Some(known) => self.seen[known].1 = found,
+            None => self.seen.push((mark, found)),
+        }
+        found
+    }
+}
+
 /// Inline text with `**bold**`, `*italic*` or `_italic_`, `` `code` ``, and `[text](https://...)`.
 fn inline_nodes(text: &str) -> Vec<Value> {
     let mut nodes = Vec::new();
     let mut plain = String::new();
-    let chars: Vec<char> = text.chars().collect();
+    let mut marks = Marks {
+        text,
+        seen: Vec::new(),
+    };
     let mut index = 0;
     let flush = |plain: &mut String, nodes: &mut Vec<Value>| {
         if !plain.is_empty() {
             nodes.push(json!({ "type": "text", "text": std::mem::take(plain) }));
         }
     };
-    let find = |from: usize, pattern: &str| -> Option<usize> {
-        let rest: String = chars[from..].iter().collect();
-        rest.find(pattern)
-            .map(|byte| rest[..byte].chars().count() + from)
-    };
-    while index < chars.len() {
-        let rest: String = chars[index..].iter().collect();
+    while let Some(first) = text.get(index..).and_then(|rest| rest.chars().next()) {
+        let rest = &text[index..];
         let marked = if rest.starts_with("**") {
-            find(index + 2, "**").map(|end| (index + 2, end, end + 2, "strong"))
-        } else if rest.starts_with('`') {
-            find(index + 1, "`").map(|end| (index + 1, end, end + 1, "code"))
-        } else if rest.starts_with('*') || rest.starts_with('_') {
-            let mark = &rest[..1];
-            find(index + 1, mark).map(|end| (index + 1, end, end + 1, "em"))
+            marks
+                .next("**", index + 2)
+                .map(|end| (index + 2, end, end + 2, "strong"))
+        } else if first == '`' {
+            marks
+                .next("`", index + 1)
+                .map(|end| (index + 1, end, end + 1, "code"))
+        } else if first == '*' {
+            marks
+                .next("*", index + 1)
+                .map(|end| (index + 1, end, end + 1, "em"))
+        } else if first == '_' {
+            marks
+                .next("_", index + 1)
+                .map(|end| (index + 1, end, end + 1, "em"))
         } else {
             None
         };
         if let Some((start, end, next, mark)) = marked.filter(|(start, end, ..)| end > start) {
             flush(&mut plain, &mut nodes);
-            let inner: String = chars[start..end].iter().collect();
-            nodes.push(json!({ "type": "text", "text": inner, "marks": [{ "type": mark }] }));
+            nodes.push(
+                json!({ "type": "text", "text": &text[start..end], "marks": [{ "type": mark }] }),
+            );
             index = next;
             continue;
         }
-        if rest.starts_with('[')
-            && let Some(close) = find(index, "](")
-            && let Some(end) = find(close + 2, ")")
+        if first == '['
+            && let Some(close) = marks.next("](", index)
+            && let Some(end) = marks.next(")", close + 2)
         {
-            let label: String = chars[index + 1..close].iter().collect();
-            let href: String = chars[close + 2..end].iter().collect();
+            let label = &text[index + 1..close];
+            let href = &text[close + 2..end];
             if href.starts_with("https://") || href.starts_with("http://") {
                 flush(&mut plain, &mut nodes);
                 nodes.push(json!({ "type": "text", "text": label,
@@ -589,8 +647,8 @@ fn inline_nodes(text: &str) -> Vec<Value> {
                 continue;
             }
         }
-        plain.push(chars[index]);
-        index += 1;
+        plain.push(first);
+        index += first.len_utf8();
     }
     flush(&mut plain, &mut nodes);
     nodes
@@ -773,6 +831,108 @@ mod tests {
             ])
         );
         assert_eq!(from_markdown_with_mentions("Hi", &[]), from_markdown("Hi"));
+    }
+
+    #[test]
+    fn a_quote_written_without_a_space_is_a_quote() {
+        assert_eq!(
+            from_markdown(">quoted\n>> more\nafter"),
+            doc(json!([
+                { "type": "blockquote", "content": [
+                    { "type": "paragraph", "content": [text("quoted"), { "type": "hardBreak" }, text("more")] }
+                ] },
+                { "type": "paragraph", "content": [text("after")] }
+            ]))
+        );
+    }
+
+    #[test]
+    fn quotes_nest_only_so_deep_and_the_rest_stays_text() {
+        let deep = "> ".repeat(100_000) + "end";
+        let document = from_markdown(&deep);
+        let mut node = &document["content"][0];
+        let mut depth = 0;
+        while node["type"] == "blockquote" {
+            depth += 1;
+            node = &node["content"][0];
+        }
+        assert_eq!(depth, MOST_QUOTES);
+        assert_eq!(node["type"], "paragraph");
+        assert!(
+            node["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .ends_with("> end")
+        );
+    }
+
+    #[test]
+    fn a_long_line_of_marks_is_read_once() {
+        // Unfinished marks and brackets, each of which once read the rest of the line again.
+        let line = String::from("*a _b `c ") + &"[d e ".repeat(60_000);
+        let document = from_markdown(&line);
+        assert_eq!(
+            document["content"][0]["content"],
+            json!([text(line.trim())])
+        );
+        let marked = "**b** `c` *e* _f_ [g](https://x.io) [h](ftp://x) caf\u{e9} ";
+        let nodes = inline_nodes(marked);
+        assert_eq!(
+            nodes,
+            vec![
+                json!({ "type": "text", "text": "b", "marks": [{ "type": "strong" }] }),
+                text(" "),
+                json!({ "type": "text", "text": "c", "marks": [{ "type": "code" }] }),
+                text(" "),
+                json!({ "type": "text", "text": "e", "marks": [{ "type": "em" }] }),
+                text(" "),
+                json!({ "type": "text", "text": "f", "marks": [{ "type": "em" }] }),
+                text(" "),
+                json!({ "type": "text", "text": "g", "marks": [{ "type": "link", "attrs": { "href": "https://x.io" } }] }),
+                text(" [h](ftp://x) caf\u{e9} "),
+            ]
+        );
+    }
+
+    #[test]
+    fn links_go_only_to_web_addresses() {
+        let linked = |href: &str| {
+            to_markdown(&doc(json!([{ "type": "paragraph", "content": [
+                { "type": "text", "text": "here", "marks": [{ "type": "link", "attrs": { "href": href } }] }
+            ] }])))
+        };
+        assert_eq!(linked("https://x.io/a"), "[here](https://x.io/a)");
+        assert_eq!(linked("mailto:sam@x.io"), "[here](mailto:sam@x.io)");
+        assert_eq!(linked("javascript:alert(1)"), "here");
+        assert_eq!(linked("file:///etc/passwd"), "here");
+        assert_eq!(linked("https://x.io/a) [b](javascript:c"), "here");
+        let card = |url: &str| {
+            to_markdown(&doc(json!([{ "type": "paragraph", "content": [
+                { "type": "inlineCard", "attrs": { "url": url } }
+            ] }])))
+        };
+        assert_eq!(card("https://x.io/a"), "<https://x.io/a>");
+        assert_eq!(card("javascript:alert(1)"), "`javascript:alert(1)`");
+    }
+
+    #[test]
+    fn two_images_alike_are_both_kept_when_the_markdown_is_saved() {
+        let image = json!({ "type": "mediaSingle", "content": [
+            { "type": "media", "attrs": { "id": "same", "type": "file", "alt": "logo.png" } }
+        ] });
+        let original = doc(json!([image.clone(), image.clone()]));
+        let (markdown, _) = to_markdown_with_media(&original);
+        assert_eq!(markdown, "![logo.png](media-0)\n\n![logo.png](media-1)");
+        assert_eq!(from_markdown_keeping_media(&markdown, &original), original);
+        // A block of several images comes back once, where its first image is named.
+        let group = json!({ "type": "mediaGroup", "content": [
+            { "type": "media", "attrs": { "id": "a" } }, { "type": "media", "attrs": { "id": "b" } }
+        ] });
+        let original = doc(json!([group.clone()]));
+        let saved =
+            from_markdown_keeping_media("![image](media-0)\n\n![image](media-1)", &original);
+        assert_eq!(saved["content"][0], group);
+        assert_eq!(saved["content"][1]["type"], "paragraph");
     }
 
     #[test]

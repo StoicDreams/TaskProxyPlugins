@@ -1,0 +1,82 @@
+{
+  "id": "arcade",
+  "name": "Arcade",
+  "version": "1.0.0",
+  "description": "Themes from arcade halls and the home games of the 8- and 16-bit years.",
+  "categories": [
+    {"id": "arcade", "name": "Arcade"},
+    {"id": "retro", "name": "Retro"}
+  ],
+  "themes": [
+    {
+      "id": "high-score", "name": "High Score", "category": "arcade", "dark": false,
+      "colors": { "background": "#fffaf0", "title": "#1b1f6b", "primary": "#e0115f", "secondary": "#ffe9b8", "tertiary": "#2846d9", "active": "#0a8f4e", "button": "#d62246" },
+      "look": { "headingFont": "poster", "headingStyle": "shadow", "mark": "star", "texture": "confetti", "segment": "comic", "glows": "top" }
+    },
+    {
+      "id": "token", "name": "Token", "category": "arcade", "dark": false,
+      "colors": { "background": "#fbf6e9", "title": "#7a4f0e", "primary": "#b8860b", "secondary": "#efe4c4", "tertiary": "#8b1e3f", "active": "#2e7d32", "button": "#9c6b12" },
+      "look": { "headingFont": "chiseled", "headingCaps": true, "headingStyle": "solid", "mark": "circle", "texture": "halftone", "segment": "carved" }
+    },
+    {
+      "id": "attract-mode", "name": "Attract Mode", "category": "arcade", "dark": false,
+      "colors": { "background": "#f2f7ff", "title": "#3b1e8a", "primary": "#6c2bd9", "secondary": "#dde6fb", "tertiary": "#ff5a1f", "active": "#0e9f6e", "button": "#3b5bdb" },
+      "look": { "headingFont": "geometric", "headingStyle": "gradient", "mark": "sparkle", "texture": "dots", "segment": "pill", "glows": "both" }
+    },
+    {
+      "id": "eight-bit", "name": "8-Bit", "category": "arcade", "dark": true,
+      "colors": { "background": "#0f0f1b", "title": "#262b44", "primary": "#ff2a55", "secondary": "#29366f", "tertiary": "#ffd23f", "active": "#3ddc5f", "button": "#3ba7ff" },
+      "look": { "headingFont": "mono", "headingStyle": "shadow", "mark": "tile", "texture": "tiles", "segment": "comic" }
+    },
+    {
+      "id": "vector", "name": "Vector", "category": "arcade", "dark": true,
+      "colors": { "background": "#05070d", "title": "#0b1a2a", "primary": "#39ff88", "secondary": "#1c2c3c", "tertiary": "#ff3df2", "active": "#39d0ff", "button": "#1f8f5a" },
+      "look": { "headingFont": "tech", "headingCaps": true, "headingStyle": "glow", "mark": "crosshair", "texture": "grid", "segment": "neon", "glows": "both" }
+    },
+    {
+      "id": "boss-fight", "name": "Boss Fight", "category": "arcade", "dark": true,
+      "colors": { "background": "#1a0b10", "title": "#3a0f1c", "primary": "#ff3b3b", "secondary": "#3a1f26", "tertiary": "#ffb000", "active": "#ff7a00", "button": "#b3122e" },
+      "look": { "headingFont": "poster", "headingStyle": "shadow", "mark": "burst", "texture": "streaks", "segment": "angled", "glows": "bottom" }
+    },
+    {
+      "id": "cartridge", "name": "Cartridge", "category": "retro", "dark": false,
+      "colors": { "background": "#ebe8e1", "title": "#3d3d46", "primary": "#9b2335", "secondary": "#d6d2c8", "tertiary": "#4b3f8f", "active": "#2f6f4e", "button": "#5a5a66" },
+      "look": { "headingFont": "slab", "headingStyle": "solid", "mark": "chip", "texture": "stripes", "segment": "carved" }
+    },
+    {
+      "id": "handheld", "name": "Handheld", "category": "retro", "dark": false,
+      "colors": { "background": "#c7d39b", "title": "#1f3320", "primary": "#2f4f24", "secondary": "#a9ba7c", "tertiary": "#4a6b3a", "active": "#3d5a2e", "button": "#1f3320" },
+      "look": { "headingFont": "mono", "headingStyle": "solid", "mark": "tile", "texture": "grid", "segment": "carved" }
+    },
+    {
+      "id": "floppy-disk", "name": "Floppy Disk", "category": "retro", "dark": false,
+      "colors": { "background": "#f3f4f6", "title": "#1f2a44", "primary": "#2b59c3", "secondary": "#dfe3ea", "tertiary": "#d7263d", "active": "#1b998b", "button": "#1f2a44" },
+      "look": { "headingFont": "tech", "headingCaps": true, "headingStyle": "solid", "mark": "cube", "texture": "ruled", "segment": "card" }
+    },
+    {
+      "id": "crt-phosphor", "name": "CRT Phosphor", "category": "retro", "dark": true,
+      "colors": { "background": "#040d06", "title": "#0b2410", "primary": "#33ff66", "secondary": "#0f2a14", "tertiary": "#a8ff60", "active": "#66ffcc", "button": "#1e9e46" },
+      "look": { "headingFont": "mono", "headingStyle": "glow", "mark": "rule", "texture": "scan", "segment": "ruled", "glows": "top" }
+    },
+    {
+      "id": "amber-terminal", "name": "Amber Terminal", "category": "retro", "dark": true,
+      "colors": { "background": "#120b02", "title": "#2a1a05", "primary": "#ffb000", "secondary": "#2e1f0a", "tertiary": "#ffd479", "active": "#ff8c00", "button": "#b37400" },
+      "look": { "headingFont": "mono", "headingStyle": "glow", "mark": "rule", "texture": "scan", "segment": "ruled" }
+    },
+    {
+      "id": "dungeon", "name": "Dungeon", "category": "retro", "dark": true,
+      "colors": { "background": "#17141a", "title": "#2b2530", "primary": "#e0a040", "secondary": "#322b36", "tertiary": "#7fa36b", "active": "#d9622b", "button": "#8a5a2b" },
+      "look": { "headingFont": "chiseled", "headingCaps": true, "headingStyle": "shadow", "mark": "diamond", "texture": "tiles", "segment": "carved", "glows": "top" }
+    },
+    {
+      "id": "starfighter", "name": "Starfighter", "category": "space", "dark": true,
+      "colors": { "background": "#070a1a", "title": "#121a3a", "primary": "#ff5f3b", "secondary": "#1b2450", "tertiary": "#5fd4ff", "active": "#ffd23f", "button": "#3b5bff" },
+      "look": { "headingFont": "tech", "headingCaps": true, "headingStyle": "glow", "mark": "comet", "texture": "stars", "segment": "angled", "glows": "both" }
+    },
+    {
+      "id": "power-up", "name": "Power-Up", "category": "electric", "dark": false,
+      "colors": { "background": "#fffcf2", "title": "#7a1fa2", "primary": "#ff2e63", "secondary": "#fff0c2", "tertiary": "#08a4bd", "active": "#3bb143", "button": "#ff8f00" },
+      "look": { "headingFont": "rounded", "headingStyle": "shadow", "mark": "star", "texture": "streaks", "segment": "pill", "glows": "both" }
+    }
+  ]
+}

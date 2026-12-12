@@ -1,0 +1,33 @@
+{
+  "id": "biomes",
+  "name": "Biomes",
+  "version": "1.0.0",
+  "description": "Themes from the world's rainforests, deserts, tundra, volcanoes and reefs.",
+  "themes": [
+    {
+      "id": "rainforest", "name": "Rainforest", "category": "organic", "dark": true,
+      "colors": { "background": "#0f2418", "title": "#173a26", "primary": "#5ccf6a", "secondary": "#1d3d2a", "tertiary": "#ff7a45", "active": "#ffd23f", "button": "#2f9e5a" },
+      "look": { "headingFont": "humanist", "headingStyle": "gradient", "mark": "leaf", "texture": "leaves", "segment": "organic", "glows": "top" }
+    },
+    {
+      "id": "desert", "name": "Desert", "category": "earth", "dark": false,
+      "colors": { "background": "#faf0dc", "title": "#8a4b1f", "primary": "#c2652a", "secondary": "#f0dcb8", "tertiary": "#3b7a8c", "active": "#7a8a35", "button": "#a0522d" },
+      "look": { "headingFont": "humanist", "headingStyle": "solid", "mark": "sun", "texture": "dunes", "segment": "card", "glows": "both" }
+    },
+    {
+      "id": "tundra", "name": "Tundra", "category": "earth", "dark": false,
+      "colors": { "background": "#f2f4f1", "title": "#4a5a5a", "primary": "#557a7a", "secondary": "#e0e6e1", "tertiary": "#b0507a", "active": "#5f7f4f", "button": "#4f6a73" },
+      "look": { "headingFont": "humanist", "headingStyle": "solid", "mark": "mountain", "texture": "topo", "segment": "paper", "glows": "top" }
+    },
+    {
+      "id": "volcanic", "name": "Volcanic", "category": "electric", "dark": true,
+      "colors": { "background": "#160e0c", "title": "#2b1611", "primary": "#ff5a1f", "secondary": "#2d1c17", "tertiary": "#ffc23d", "active": "#ff8a3d", "button": "#c2300a" },
+      "look": { "headingFont": "poster", "headingStyle": "glow", "mark": "burst", "texture": "craters", "segment": "carved", "glows": "bottom" }
+    },
+    {
+      "id": "coral-atoll", "name": "Coral Atoll", "category": "ocean", "dark": false,
+      "colors": { "background": "#f2fbfb", "title": "#0b6b72", "primary": "#ff6b5a", "secondary": "#d7f1f0", "tertiary": "#0a8fa1", "active": "#2bb39a", "button": "#0a7f8f" },
+      "look": { "headingFont": "rounded", "headingStyle": "solid", "mark": "shell", "texture": "bubbles", "segment": "organic", "glows": "both" }
+    }
+  ]
+}

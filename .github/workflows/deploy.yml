@@ -1,5 +1,5 @@
 # Every push to main tests the plugins, then builds, signs, and publishes them with the plugin catalog, the
-# language packs with theirs, and the Ollama model catalog with its signature.
+# language packs and theme packages with theirs, and the Ollama model catalog with its signature.
 # Uses the same secrets as TaskProxyApp: the update signing key, and the CDN's SFTP login.
 name: Publish plugins
 
@@ -8,6 +8,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Every job only reads the repository: the plugins go to the CDN, never to GitHub.
+permissions:
+  contents: read
+
+# Inline PowerShell runs with Proxy Terminal (proxsh) as GitHub runs it with pwsh: stopping at an error, and failing when
+# the last program did. Only steps using PowerShell's own modules (Azure's signing) still need pwsh.
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -16,11 +22,17 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Test
         run: cargo test --workspace
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
       - name: Lint
         run: cargo clippy --workspace --all-targets -- -D warnings
 
   publish:
-    needs: test
+    needs: [test, lint]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,20 +40,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install Proxy Terminal
+        run: cargo install proxsh --locked
       - name: Add the WebAssembly target
         run: rustup target add wasm32-unknown-unknown
       - name: Build, sign, and write the catalog
-        shell: pwsh
+        shell: proxsh -NoProfile -Command "$ErrorActionPreference = 'Stop'; . ([scriptblock]::Create((Get-Content -Raw -LiteralPath '{0}'))); exit $LASTEXITCODE"
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: ./scripts/build.ps1 -Sign -Catalog
       - name: Arrange the files by version
-        shell: pwsh
+        shell: proxsh -NoProfile -Command "$ErrorActionPreference = 'Stop'; . ([scriptblock]::Create((Get-Content -Raw -LiteralPath '{0}'))); exit $LASTEXITCODE"
         run: |
           New-Item -ItemType Directory -Force -Path upload | Out-Null
           Copy-Item dist/catalog.json upload/catalog.json
-          Get-ChildItem dist -Directory | Where-Object Name -notin 'languages', 'models' | ForEach-Object {
+          Get-ChildItem dist -Directory | Where-Object Name -notin 'languages', 'models', 'themes' | ForEach-Object {
             $version = (Get-Content (Join-Path $_.FullName 'plugin.json') -Raw | ConvertFrom-Json).version
             $target = "upload/$($_.Name)/$version"
             New-Item -ItemType Directory -Force -Path $target | Out-Null
@@ -56,6 +70,15 @@ jobs:
             $target = "languages-upload/$($_.Name)/$version"
             New-Item -ItemType Directory -Force -Path $target | Out-Null
             Copy-Item (Join-Path $_.FullName 'pack.json') $target
+          }
+          # Theme packages the same way, each by its version, with their own catalog.
+          New-Item -ItemType Directory -Force -Path themes-upload | Out-Null
+          Copy-Item dist/themes/catalog.json themes-upload/catalog.json
+          Get-ChildItem dist/themes -Directory | ForEach-Object {
+            $version = (Get-Content (Join-Path $_.FullName 'package.json') -Raw | ConvertFrom-Json).version
+            $target = "themes-upload/$($_.Name)/$version"
+            New-Item -ItemType Directory -Force -Path $target | Out-Null
+            Copy-Item (Join-Path $_.FullName 'package.json') $target
           }
       - name: Upload to the CDN
         uses: garygrossgarten/github-action-scp@release
@@ -75,6 +98,15 @@ jobs:
           port: ${{ secrets.CDN_SERVER_PORT }}
           local: "languages-upload"
           remote: "${{ secrets.CDN_APP_PATH }}/task-proxy/languages/"
+      - name: Upload the theme packages to the CDN
+        uses: garygrossgarten/github-action-scp@release
+        with:
+          host: ${{ secrets.CDN_SERVER_DOMAIN }}
+          username: ${{ secrets.CDN_SERVER_USER }}
+          password: ${{ secrets.CDN_SERVER_PW }}
+          port: ${{ secrets.CDN_SERVER_PORT }}
+          local: "themes-upload"
+          remote: "${{ secrets.CDN_APP_PATH }}/task-proxy/themes/"
       - name: Upload the model catalog to the CDN
         uses: garygrossgarten/github-action-scp@release
         with:

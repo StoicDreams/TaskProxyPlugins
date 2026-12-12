@@ -1,0 +1,51 @@
+{
+  "id": "seasons",
+  "name": "Seasons & Holidays",
+  "version": "1.0.0",
+  "description": "Themes for the seasons of the year and the holidays that mark them.",
+  "categories": [
+    {"id": "seasons", "name": "Seasons"}
+  ],
+  "themes": [
+    {
+      "id": "spring-bloom", "name": "Spring Bloom", "category": "seasons", "dark": false,
+      "colors": { "background": "#fbf7f9", "title": "#6b3d5b", "primary": "#d6457a", "secondary": "#f6e3ec", "tertiary": "#5c9e47", "active": "#2f8f6f", "button": "#b83a6b" },
+      "look": { "headingFont": "rounded", "headingStyle": "gradient", "mark": "flower", "texture": "petals", "segment": "organic", "glows": "top" }
+    },
+    {
+      "id": "summer", "name": "Summer", "category": "seasons", "dark": false,
+      "colors": { "background": "#fffbec", "title": "#0b6e8a", "primary": "#f26b1d", "secondary": "#fff0c4", "tertiary": "#0096c7", "active": "#2a9d8f", "button": "#e85d04" },
+      "look": { "headingFont": "rounded", "headingStyle": "solid", "mark": "sun", "texture": "waves", "segment": "pill", "glows": "both" }
+    },
+    {
+      "id": "autumn", "name": "Autumn", "category": "seasons", "dark": false,
+      "colors": { "background": "#fbf4ea", "title": "#6b2f12", "primary": "#c4501b", "secondary": "#f3e2cd", "tertiary": "#8a5a14", "active": "#6b7f2a", "button": "#9c3d12" },
+      "look": { "headingFont": "humanist", "headingStyle": "solid", "mark": "leaf", "texture": "leaves", "segment": "paper" }
+    },
+    {
+      "id": "winter-frost", "name": "Winter Frost", "category": "seasons", "dark": false,
+      "colors": { "background": "#f3f8fc", "title": "#2c4a6b", "primary": "#2f6fae", "secondary": "#dde9f3", "tertiary": "#7a5bb5", "active": "#2b8a8a", "button": "#3b78b5" },
+      "look": { "headingFont": "elegant", "headingStyle": "gradient", "mark": "sparkle", "texture": "dots", "segment": "glass", "glows": "top" }
+    },
+    {
+      "id": "harvest", "name": "Harvest", "category": "seasons", "dark": true,
+      "colors": { "background": "#21170e", "title": "#3d2814", "primary": "#e8a33d", "secondary": "#3a2a1a", "tertiary": "#c45a2a", "active": "#a7b84a", "button": "#b5651d" },
+      "look": { "headingFont": "slab", "headingStyle": "solid", "mark": "sun", "texture": "grain", "segment": "carved", "glows": "top" }
+    },
+    {
+      "id": "lunar-new-year", "name": "Lunar New Year", "category": "seasons", "dark": true,
+      "colors": { "background": "#2a0a0c", "title": "#4a0f14", "primary": "#ffcc33", "secondary": "#4a1a1d", "tertiary": "#ff5a4e", "active": "#f2a541", "button": "#c8102e" },
+      "look": { "headingFont": "elegant", "headingStyle": "gradient", "mark": "burst", "texture": "petals", "segment": "card", "glows": "both" }
+    },
+    {
+      "id": "halloween", "name": "Halloween", "category": "seasons", "dark": true,
+      "colors": { "background": "#140d1c", "title": "#2a1838", "primary": "#ff7518", "secondary": "#2a2036", "tertiary": "#9b5de5", "active": "#b5e550", "button": "#e85d04" },
+      "look": { "headingFont": "poster", "headingStyle": "shadow", "mark": "moon", "texture": "hatch", "segment": "sketch", "glows": "bottom" }
+    },
+    {
+      "id": "winter-holiday", "name": "Winter Holiday", "category": "seasons", "dark": true,
+      "colors": { "background": "#0f1f17", "title": "#173426", "primary": "#e63946", "secondary": "#1d3a2b", "tertiary": "#f1c453", "active": "#7fc8a9", "button": "#c1121f" },
+      "look": { "headingFont": "serif", "headingStyle": "solid", "mark": "star", "texture": "dots", "segment": "card", "glows": "top" }
+    }
+  ]
+}

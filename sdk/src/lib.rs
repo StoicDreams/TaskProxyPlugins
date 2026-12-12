@@ -1,11 +1,13 @@
 //! Everything a Rust plugin for Task Proxy needs.
 //!
-//! A plugin implements [`Plugin`] and exports it with [`export_plugin!`]. Task Proxy calls three functions:
+//! A plugin implements [`Plugin`] and exports it with [`export_plugin!`]. Task Proxy calls its functions:
 //!
 //! - `render` draws a page, returning a [`ui::Node`] tree that Task Proxy turns into its own components.
 //! - `action` answers a button, link, or form the plugin drew.
 //! - `branch_info` returns a small card about a git branch for the Git Controller, when the plugin's manifest
 //!   contributes `gitBranchInfo`.
+//! - The others, such as `notifications`, `open_pull`, and `tickets`, are each for a contribution the manifest
+//!   names, and have defaults in [`Plugin`] for a plugin that doesn't make it.
 //!
 //! A plugin reaches nothing on its own. Variables, its own storage, project files, the current branch, the clock,
 //! and HTTP all go through [`Host`], and Task Proxy refuses anything the plugin's `plugin.json` did not declare.
@@ -20,17 +22,17 @@ pub mod ui;
 
 pub use host::{GitRemote, GitRepo, Host, HostInfo, HttpRequest, HttpResponse, host_supports};
 pub use protocol::{
-    ActionRequest, ActionResult, BranchInfoRequest, Dialog, FileNotesRequest, HostAction, LogLines,
-    LogLinesRequest, LogSourceInfo, Message, Navigate, Notification, NotificationLink,
-    NotificationReadRequest, NotificationsRequest, OpenPullRequest, OpenedPull, RenderRequest,
-    Ticket, TicketCommentRequest, TicketCommitRequest, TicketMove, TicketMovesRequest,
-    TicketTimeRequest, TicketsRequest,
+    ActionRequest, ActionResult, BranchInfoRequest, CreateReleaseRequest, CreatedRelease, Dialog,
+    FileNotesRequest, HostAction, LogLines, LogLinesRequest, LogSourceInfo, Message, Navigate,
+    Notification, NotificationLink, NotificationReadRequest, NotificationsRequest, OpenPullRequest,
+    OpenedPull, RenderRequest, Ticket, TicketCommentRequest, TicketCommitRequest, TicketMove,
+    TicketMovesRequest, TicketTimeRequest, TicketsRequest,
 };
 pub use serde_json::{self, Map, Value, json};
 
 /// The newest plugin spec version this SDK speaks. A manifest lists the spec versions a plugin supports as `spec`,
 /// each the lowest patch of its line the plugin needs, which is often lower than this. See `spec/` in this repo.
-pub const SPEC_VERSION: &str = "0.1.6";
+pub const SPEC_VERSION: &str = "0.1.7";
 
 /// What a manifest names as `apiVersion` while it supports spec line 0.1, for Task Proxy 0.1.121 and earlier,
 /// which read no `spec`.
@@ -115,6 +117,16 @@ pub trait Plugin {
         Err(Error::new("This plugin doesn't open pull requests."))
     }
 
+    /// Makes a release of a repo with its notes, when the manifest contributes `releases` (since spec 0.1.7). An error
+    /// is a sentence the user can act on, such as that the tag is taken.
+    fn create_release(
+        &self,
+        _host: &dyn Host,
+        _request: CreateReleaseRequest,
+    ) -> Result<CreatedRelease> {
+        Err(Error::new("This plugin doesn't make releases."))
+    }
+
     /// The user's open tickets matching a search, for linking a commit to, when the manifest contributes `tickets`
     /// (since spec 0.1.6). Up to 50.
     fn tickets(&self, _host: &dyn Host, _request: TicketsRequest) -> Result<Vec<Ticket>> {
@@ -164,14 +176,26 @@ pub trait Plugin {
     }
 }
 
+/// A result as an export answers it, written straight from the value: a page with a long log or pictures in it is
+/// large, and a call has only so much memory, so it is not copied into a JSON value first.
+#[derive(serde::Serialize)]
+struct Answered<'a, T> {
+    ok: &'a T,
+}
+
 /// What every export returns: `{"ok": ...}` or `{"error": "..."}`.
 pub fn envelope<T: serde::Serialize>(result: Result<T>) -> Vec<u8> {
-    let value = match result.and_then(|value| Ok(serde_json::to_value(value)?)) {
-        Ok(value) => json!({ "ok": value }),
-        Err(err) => json!({ "error": err.0 }),
+    let failed = |message: &str| {
+        serde_json::to_vec(&json!({ "error": message }))
+            .unwrap_or_else(|_| br#"{"error":"Could not encode the result."}"#.to_vec())
     };
-    serde_json::to_vec(&value)
-        .unwrap_or_else(|_| br#"{"error":"Could not encode the result."}"#.to_vec())
+    match result {
+        Ok(value) => match serde_json::to_vec(&Answered { ok: &value }) {
+            Ok(answer) => answer,
+            Err(err) => failed(&Error::from(err).0),
+        },
+        Err(err) => failed(&err.0),
+    }
 }
 
 /// Reads an export's JSON input, runs it, and wraps the answer in an [`envelope`].
@@ -259,6 +283,14 @@ macro_rules! export_plugin {
             }
 
             #[unsafe(no_mangle)]
+            pub extern "C" fn create_release() -> i32 {
+                let input = $crate::__pdk::input_bytes();
+                respond($crate::run_export(&input, |request| {
+                    ($plugin).create_release(&$crate::host::TaskProxy, request)
+                }))
+            }
+
+            #[unsafe(no_mangle)]
             pub extern "C" fn tickets() -> i32 {
                 let input = $crate::__pdk::input_bytes();
                 respond($crate::run_export(&input, |request| {
@@ -327,6 +359,38 @@ macro_rules! export_plugin {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The SDK speaks the newest patch the spec's own list of changes names.
+    #[test]
+    fn the_sdk_speaks_the_specs_newest_patch() {
+        let spec = include_str!("../../spec/0.1.md");
+        let changes = spec
+            .split("## Changes in line")
+            .nth(1)
+            .expect("the spec lists its changes");
+        let newest = changes
+            .lines()
+            .find_map(|line| line.strip_prefix("- **"))
+            .and_then(|line| line.split([' ', ':', '*']).next())
+            .expect("the newest patch comes first");
+        assert_eq!(newest, SPEC_VERSION);
+    }
+
+    /// A value that can't be written as JSON is answered as an error, not as half an answer.
+    #[test]
+    fn a_result_that_cant_be_encoded_is_an_error() {
+        let keyed: std::collections::BTreeMap<(u8, u8), u8> = [((1, 2), 3)].into();
+        let answer: Value = serde_json::from_slice(&envelope(Ok(keyed))).unwrap();
+        assert!(
+            answer["error"].as_str().is_some() && answer.get("ok").is_none(),
+            "{}",
+            answer
+        );
+        assert_eq!(
+            serde_json::from_slice::<Value>(&envelope(Ok(()))).unwrap(),
+            json!({ "ok": null })
+        );
+    }
 
     #[test]
     fn exports_answer_with_an_envelope() {

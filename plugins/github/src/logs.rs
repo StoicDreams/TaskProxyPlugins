@@ -67,6 +67,10 @@ pub fn clean(line: &str) -> Option<String> {
     Some(without_colors(line))
 }
 
+/// The most steps a log is split into. A job has far fewer, and what a step prints can start a group named like a
+/// step, so past this a log's lines stay in its last step rather than become a part of the page each.
+const MOST_SECTIONS: usize = 200;
+
 /// The log split into its steps: a step starts at a `##[group]Run` line outside any group, or at `Post job cleanup.`,
 /// and what comes before the first is `Set up job`. Groups inside a step stay in it.
 pub fn parse(log: &str) -> Vec<Section> {
@@ -79,7 +83,7 @@ pub fn parse(log: &str) -> Vec<Section> {
     for (index, raw) in log.trim_start_matches('\u{feff}').lines().enumerate() {
         let line = without_time(raw.trim_end_matches('\r'));
         if let Some(title) = line.strip_prefix("##[group]") {
-            if depth == 0 && title.starts_with("Run ") {
+            if depth == 0 && title.starts_with("Run ") && sections.len() < MOST_SECTIONS {
                 sections.push(Section {
                     title: title.to_string(),
                     lines: Vec::new(),
@@ -89,7 +93,7 @@ pub fn parse(log: &str) -> Vec<Section> {
             depth += 1;
         } else if line.starts_with("##[endgroup]") {
             depth = depth.saturating_sub(1);
-        } else if depth == 0 && line == "Post job cleanup." {
+        } else if depth == 0 && line == "Post job cleanup." && sections.len() < MOST_SECTIONS {
             sections.push(Section {
                 title: "Post job cleanup".into(),
                 lines: Vec::new(),
@@ -227,6 +231,30 @@ mod tests {
         let everywhere = search(&sections, "acme/app");
         assert_eq!(everywhere[0].0.title, "Run actions/checkout@v4");
         assert!(search(&sections, "nothing like this").is_empty());
+    }
+
+    /// A step that prints groups named like steps, thousands of them, doesn't make a part of the page for each: the
+    /// log has a fixed number of steps at most, and every line is still in one of them.
+    #[test]
+    fn a_log_that_starts_steps_without_end_has_a_fixed_number_of_them() {
+        let mut log = String::new();
+        for n in 0..5_000 {
+            log.push_str(&format!("##[group]Run step {n}\nline {n}\n##[endgroup]\n"));
+        }
+        let sections = parse(&log);
+        assert!(sections.len() <= MOST_SECTIONS, "{}", sections.len());
+        assert_eq!(
+            sections
+                .iter()
+                .map(|section| section.lines.len())
+                .sum::<usize>(),
+            10_000,
+            "each group's title and line are kept"
+        );
+        assert_eq!(
+            sections.last().unwrap().lines.last().unwrap(),
+            &(14_999, "line 4999".to_string())
+        );
     }
 
     #[test]

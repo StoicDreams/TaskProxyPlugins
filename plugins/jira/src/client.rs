@@ -9,6 +9,9 @@ pub struct Jira<'a> {
     pub host: &'a dyn Host,
     /// https://team.atlassian.net, with no slash at the end.
     pub site: String,
+    /// The site and the email signed in with, which name what is kept in storage for one sign-in: who you are, the
+    /// projects and people you can see. Another email on the same site never reads them.
+    pub account: String,
     auth: String,
 }
 
@@ -100,9 +103,11 @@ impl<'a> Jira<'a> {
         if site.trim().is_empty() || email.trim().is_empty() || token.trim().is_empty() {
             return Ok(None);
         }
+        let site = normalize_site(&site)?;
         Ok(Some(Jira {
             host,
-            site: normalize_site(&site)?,
+            account: format!("{}|{}", site, email.trim().to_lowercase()),
+            site,
             auth: format!(
                 "Basic {}",
                 base64(format!("{}:{}", email.trim(), token.trim()).as_bytes())
