@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2, 2026-12-22
       - name: Test
         run: cargo test --workspace
 
@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2, 2026-12-22
       - name: Lint
         run: cargo clippy --workspace --all-targets -- -D warnings
 
@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2, 2026-12-22
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -81,7 +81,7 @@ jobs:
             Copy-Item (Join-Path $_.FullName 'package.json') $target
           }
       - name: Upload to the CDN
-        uses: garygrossgarten/github-action-scp@release
+        uses: garygrossgarten/github-action-scp@ed477632dd301838ec1bf5307febbd7ff8d2962f # release, 2026-12-22
         with:
           host: ${{ secrets.CDN_SERVER_DOMAIN }}
           username: ${{ secrets.CDN_SERVER_USER }}
@@ -90,7 +90,7 @@ jobs:
           local: "upload"
           remote: "${{ secrets.CDN_APP_PATH }}/task-proxy/plugins/"
       - name: Upload the language packs to the CDN
-        uses: garygrossgarten/github-action-scp@release
+        uses: garygrossgarten/github-action-scp@ed477632dd301838ec1bf5307febbd7ff8d2962f # release, 2026-12-22
         with:
           host: ${{ secrets.CDN_SERVER_DOMAIN }}
           username: ${{ secrets.CDN_SERVER_USER }}
@@ -99,7 +99,7 @@ jobs:
           local: "languages-upload"
           remote: "${{ secrets.CDN_APP_PATH }}/task-proxy/languages/"
       - name: Upload the theme packages to the CDN
-        uses: garygrossgarten/github-action-scp@release
+        uses: garygrossgarten/github-action-scp@ed477632dd301838ec1bf5307febbd7ff8d2962f # release, 2026-12-22
         with:
           host: ${{ secrets.CDN_SERVER_DOMAIN }}
           username: ${{ secrets.CDN_SERVER_USER }}
@@ -108,7 +108,7 @@ jobs:
           local: "themes-upload"
           remote: "${{ secrets.CDN_APP_PATH }}/task-proxy/themes/"
       - name: Upload the model catalog to the CDN
-        uses: garygrossgarten/github-action-scp@release
+        uses: garygrossgarten/github-action-scp@ed477632dd301838ec1bf5307febbd7ff8d2962f # release, 2026-12-22
         with:
           host: ${{ secrets.CDN_SERVER_DOMAIN }}
           username: ${{ secrets.CDN_SERVER_USER }}
