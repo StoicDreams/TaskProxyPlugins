@@ -310,50 +310,28 @@
                   {
                     "children": [
                       {
-                        "children": [
-                          {
-                            "strong": true,
-                            "text": "Priya Shah",
-                            "type": "text"
-                          },
-                          {
-                            "muted": true,
-                            "text": "2026-11-10 09:12",
-                            "type": "text"
-                          }
-                        ],
-                        "type": "row"
-                      },
-                      {
                         "text": "Design is in the Release Visibility doc. The icon should match the repo list.",
                         "type": "markdown"
                       }
                     ],
-                    "type": "stack"
+                    "key": "comment:Priya Shah:2026-11-10 09:12",
+                    "open": true,
+                    "subtitle": "2026-11-10 09:12",
+                    "title": "Priya Shah",
+                    "type": "section"
                   },
                   {
                     "children": [
-                      {
-                        "children": [
-                          {
-                            "strong": true,
-                            "text": "Sam Lee",
-                            "type": "text"
-                          },
-                          {
-                            "muted": true,
-                            "text": "2026-11-11 15:30",
-                            "type": "text"
-                          }
-                        ],
-                        "type": "row"
-                      },
                       {
                         "text": "Icons are in. Working on refreshing when a run finishes.",
                         "type": "markdown"
                       }
                     ],
-                    "type": "stack"
+                    "key": "comment:Sam Lee:2026-11-11 15:30",
+                    "open": true,
+                    "subtitle": "2026-11-11 15:30",
+                    "title": "Sam Lee",
+                    "type": "section"
                   }
                 ],
                 "type": "stack"
@@ -1153,26 +1131,15 @@
                   {
                     "children": [
                       {
-                        "children": [
-                          {
-                            "strong": true,
-                            "text": "Morgan Diaz",
-                            "type": "text"
-                          },
-                          {
-                            "muted": true,
-                            "text": "2026-11-04 13:05",
-                            "type": "text"
-                          }
-                        ],
-                        "type": "row"
-                      },
-                      {
                         "text": "Let's get the dashboard part into Sprint 14.",
                         "type": "markdown"
                       }
                     ],
-                    "type": "stack"
+                    "key": "comment:Morgan Diaz:2026-11-04 13:05",
+                    "open": true,
+                    "subtitle": "2026-11-04 13:05",
+                    "title": "Morgan Diaz",
+                    "type": "section"
                   }
                 ],
                 "type": "stack"

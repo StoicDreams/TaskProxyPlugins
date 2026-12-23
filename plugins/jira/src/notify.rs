@@ -725,7 +725,7 @@ mod tests {
                 "Sam Lee mentioned you on ATL-142"
             ]
         );
-        assert_eq!(items[2].text, "Show CI status: Over to Me");
+        assert_eq!(items[2].text, "Show CI status: Over to @Me");
         assert_eq!(items[2].theme, "warning");
         mark_read(&jira, &[items[2].id.clone()]).unwrap();
         let (_, left) = list(&jira).unwrap();

@@ -469,7 +469,9 @@ fn latest_comment(value: &Value) -> Option<String> {
         .pointer("/author/displayName")
         .and_then(Value::as_str)
         .unwrap_or("Someone");
-    let body = one_line(&adf::to_markdown(last.get("body").unwrap_or(&Value::Null)));
+    // (Shown as plain text, so without markdown's marks)
+    let body = adf::to_markdown(last.get("body").unwrap_or(&Value::Null));
+    let body = one_line(&body.replace("**", "").replace('`', ""));
     Some(format!("{}: {}", author, body))
 }
 
@@ -1823,7 +1825,7 @@ pub fn action(jira: &Jira, request: &ActionRequest) -> Result<Option<ActionResul
                 if text.trim().is_empty() {
                     Value::Null
                 } else {
-                    // The images the field had come back where the markdown still names them.
+                    // The images, mentions and status labels the field had come back where the markdown still names them.
                     // When the field can't be read, nothing is saved: saving without it would replace every
                     // image with its name.
                     let original = jira
@@ -1831,7 +1833,7 @@ pub fn action(jira: &Jira, request: &ActionRequest) -> Result<Option<ActionResul
                         .pointer(&format!("/fields/{}", real))
                         .cloned()
                         .unwrap_or(Value::Null);
-                    adf::from_markdown_keeping_media(text, &original)
+                    adf::from_markdown_keeping_original(text, &original)
                 }
             } else {
                 json!(text.trim())

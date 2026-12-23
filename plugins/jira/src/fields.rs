@@ -561,7 +561,8 @@ fn comments(value: &Value) -> Node {
     })
 }
 
-/// Each comment's author, date, and body, drawn by `body`.
+/// Each comment in a box of its own, headed by its author and date, with its body drawn by `body`. The author's name
+/// closes it.
 pub fn comments_with(value: &Value, body: impl Fn(&Value) -> Node) -> Node {
     let list = value
         .get("comments")
@@ -579,10 +580,18 @@ pub fn comments_with(value: &Value, body: impl Fn(&Value) -> Node) -> Node {
                     .and_then(Value::as_str)
                     .unwrap_or("Someone");
                 let when = short_date(comment.get("created").and_then(Value::as_str).unwrap_or(""));
-                ui::stack(vec![
-                    ui::row(vec![ui::strong(author), ui::muted(when)]),
-                    body(comment),
-                ])
+                // (By its id, so one closed stays closed as others are added)
+                let id = comment.get("id").and_then(Value::as_str);
+                Node::Section {
+                    key: id.map_or_else(
+                        || format!("comment:{author}:{when}"),
+                        |id| format!("comment:{id}"),
+                    ),
+                    title: author.into(),
+                    subtitle: Some(when).filter(|when| !when.is_empty()),
+                    open: true,
+                    children: vec![body(comment)],
+                }
             })
             .collect(),
     )
@@ -834,15 +843,18 @@ mod tests {
     #[test]
     fn comments_show_who_when_and_what() {
         let value = json!({ "comments": [{
-            "author": { "displayName": "Sam Lee" }, "created": "2026-11-10T14:05:31.000+0000",
+            "id": "10042", "author": { "displayName": "Sam Lee" }, "created": "2026-11-10T14:05:31.000+0000",
             "body": { "type": "doc", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Done" }] }] }
         }] });
         assert_eq!(
             value_node("comment", &value),
-            ui::stack(vec![ui::stack(vec![
-                ui::row(vec![ui::strong("Sam Lee"), ui::muted("2026-11-10 14:05")]),
-                ui::markdown("Done"),
-            ])])
+            ui::stack(vec![Node::Section {
+                key: "comment:10042".into(),
+                title: "Sam Lee".into(),
+                subtitle: Some("2026-11-10 14:05".into()),
+                open: true,
+                children: vec![ui::markdown("Done")],
+            }])
         );
         assert_eq!(
             value_node("comment", &json!({ "comments": [] })),

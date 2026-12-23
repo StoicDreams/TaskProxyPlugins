@@ -35,7 +35,7 @@ fn number_media(node: &mut Value, next: &mut usize) {
 const MEDIA_INDEX: &str = "__taskProxyMedia";
 
 /// A document as markdown, with each image as `![name](media-N)`, so the images can be shown, and kept when the
-/// markdown is saved with `from_markdown_keeping_media`. Returns the markdown and each image's name in its document,
+/// markdown is saved with `from_markdown_keeping_original`. Returns the markdown and each image's name in its document,
 /// in order: its alt text, or its file name.
 pub fn to_markdown_with_media(doc: &Value) -> (String, Vec<String>) {
     let mut numbered = doc.clone();
@@ -79,9 +79,16 @@ fn media_blocks(doc: &Value) -> Vec<usize> {
 }
 
 /// Markdown as a document, with each `![name](media-N)` on a line of its own put back as the image it was in
-/// `original`, so editing a description keeps its images.
-pub fn from_markdown_keeping_media(markdown: &str, original: &Value) -> Value {
+/// `original`, and each mention and status label as it was, so editing a description keeps them.
+pub fn from_markdown_keeping_original(markdown: &str, original: &Value) -> Value {
     let mut doc = from_markdown(markdown);
+    let mut labels = Vec::new();
+    let mut code = Vec::new();
+    labels_in(original, &mut labels, &mut code);
+    labels.retain(|(text, _)| !code.contains(text));
+    if !labels.is_empty() {
+        put_back_labels(&mut doc, &labels);
+    }
     let blocks = children(original);
     let kept = media_blocks(original);
     if kept.is_empty() {
@@ -108,6 +115,57 @@ pub fn from_markdown_keeping_media(markdown: &str, original: &Value) -> Value {
         }
     }
     doc
+}
+
+/// The mentions and status labels in a document, each by the text `to_markdown` writes as code for it, and the text it
+/// has that is code itself.
+fn labels_in<'a>(node: &'a Value, labels: &mut Vec<(String, &'a Value)>, code: &mut Vec<String>) {
+    match node.get("type").and_then(Value::as_str) {
+        Some("mention") => labels.push((mention_text(node), node)),
+        Some("status") => labels.push((label_text(attr_str(node, "text")), node)),
+        Some("text") if is_code(node) => {
+            code.push(node["text"].as_str().unwrap_or("").to_string());
+        }
+        _ => {}
+    }
+    for child in children(node) {
+        labels_in(child, labels, code);
+    }
+}
+
+fn is_code(node: &Value) -> bool {
+    node.get("marks")
+        .and_then(Value::as_array)
+        .is_some_and(|marks| marks.iter().any(|mark| mark["type"] == "code"))
+}
+
+fn put_back_labels(node: &mut Value, labels: &[(String, &Value)]) {
+    if is_code(node) {
+        let text = node.get("text").and_then(Value::as_str).unwrap_or("");
+        if let Some((_, label)) = labels.iter().find(|(name, _)| name == text) {
+            *node = (*label).clone();
+        }
+        return;
+    }
+    if let Some(content) = node.get_mut("content").and_then(Value::as_array_mut) {
+        for child in content {
+            put_back_labels(child, labels);
+        }
+    }
+}
+
+/// Text as it can be written between backticks.
+fn label_text(text: &str) -> String {
+    text.replace('`', "'")
+}
+
+/// A mention as it's shown: `@` and the person's name.
+fn mention_text(node: &Value) -> String {
+    let name = attr_str(node, "text").trim_start_matches('@');
+    label_text(&format!(
+        "@{}",
+        if name.is_empty() { "someone" } else { name }
+    ))
 }
 
 /// `N` from `![anything](media-N)`.
@@ -319,10 +377,8 @@ fn inline(nodes: &[Value]) -> String {
                 }
             }
             "hardBreak" => out.push_str("  \n"),
-            "mention" => out.push_str(&format!(
-                "**{}**",
-                attr_str(node, "text").trim_start_matches('@')
-            )),
+            // (As code, which is drawn as a tag, so it isn't taken for bold text or a comment's author)
+            "mention" => out.push_str(&format!("`{}`", mention_text(node))),
             "emoji" => {
                 let text = attr_str(node, "text");
                 out.push_str(if text.is_empty() {
@@ -332,7 +388,7 @@ fn inline(nodes: &[Value]) -> String {
                 });
             }
             "inlineCard" => out.push_str(&card(attr_str(node, "url"))),
-            "status" => out.push_str(&format!("`{}`", attr_str(node, "text"))),
+            "status" => out.push_str(&format!("`{}`", label_text(attr_str(node, "text")))),
             "date" => out.push_str(&format_timestamp(attr_str(node, "timestamp"))),
             _ => out.push_str(&inline(children(node))),
         }
@@ -559,6 +615,35 @@ fn list_item(line: &str) -> Option<(bool, &str)> {
     None
 }
 
+/// A `_` or `*` that can end italics: right after a word, and for `_`, not inside one.
+const ENDS_UNDERSCORE: &str = "_ ending italics";
+const ENDS_STAR: &str = "* ending italics";
+
+/// Whether the `_` or `*` at `at` can start italics. One followed by a space can't, as in `2 * 3`, and a `_` inside a
+/// name can't, as in `client_status_dates` (2026-12-23: a comment's names lost their underscores in Jira).
+fn starts_italics(text: &str, at: usize, mark: char) -> bool {
+    let after = text[at + 1..].chars().next();
+    let before = text[..at].chars().next_back();
+    after.is_some_and(|c| !c.is_whitespace() && c != mark)
+        && (mark != '_' || !before.is_some_and(|c| c.is_alphanumeric() || c == '_'))
+}
+
+/// Where the first `_` or `*` that can end italics is in `text` from `from`.
+fn italics_end(text: &str, from: usize, mark: char) -> Option<usize> {
+    let mut before = text[..from].chars().next_back();
+    let mut rest = text[from..].char_indices().peekable();
+    while let Some((at, c)) = rest.next() {
+        if c == mark && before.is_some_and(|c| !c.is_whitespace()) {
+            let after = rest.peek().map(|(_, c)| *c);
+            if mark != '_' || !after.is_some_and(|c| c.is_alphanumeric() || c == '_') {
+                return Some(from + at);
+            }
+        }
+        before = Some(c);
+    }
+    None
+}
+
 /// Where each of a line's marks is next found, so the line is read once for each kind of mark however many it has.
 struct Marks<'a> {
     text: &'a str,
@@ -577,11 +662,15 @@ impl Marks<'_> {
                 Some(_) => {}
             }
         }
-        let found = self
-            .text
-            .get(from..)
-            .and_then(|rest| rest.find(mark))
-            .map(|at| at + from);
+        let found = match mark {
+            ENDS_UNDERSCORE => italics_end(self.text, from, '_'),
+            ENDS_STAR => italics_end(self.text, from, '*'),
+            _ => self
+                .text
+                .get(from..)
+                .and_then(|rest| rest.find(mark))
+                .map(|at| at + from),
+        };
         match known {
             Some(known) => self.seen[known].1 = found,
             None => self.seen.push((mark, found)),
@@ -614,13 +703,13 @@ fn inline_nodes(text: &str) -> Vec<Value> {
             marks
                 .next("`", index + 1)
                 .map(|end| (index + 1, end, end + 1, "code"))
-        } else if first == '*' {
+        } else if first == '*' && starts_italics(text, index, '*') {
             marks
-                .next("*", index + 1)
+                .next(ENDS_STAR, index + 1)
                 .map(|end| (index + 1, end, end + 1, "em"))
-        } else if first == '_' {
+        } else if first == '_' && starts_italics(text, index, '_') {
             marks
-                .next("_", index + 1)
+                .next(ENDS_UNDERSCORE, index + 1)
                 .map(|end| (index + 1, end, end + 1, "em"))
         } else {
             None
@@ -673,12 +762,13 @@ mod tests {
         assert_eq!(names, vec!["login.png"]);
         // Without names, images stay a note, as in comments.
         assert!(to_markdown(&doc).contains("*(attachment)*"));
-        let edited = from_markdown_keeping_media("Changed\n\n![login.png](media-0)\n\nAfter", &doc);
+        let edited =
+            from_markdown_keeping_original("Changed\n\n![login.png](media-0)\n\nAfter", &doc);
         let content = edited["content"].as_array().unwrap();
         assert_eq!(content[1], image, "the image comes back as it was");
         assert_eq!(content[0]["content"][0]["text"], "Changed");
         // A removed image stays removed, and a reference to no image stays text.
-        let removed = from_markdown_keeping_media("Only text\n\n![x](media-9)", &doc);
+        let removed = from_markdown_keeping_original("Only text\n\n![x](media-9)", &doc);
         assert!(!removed.to_string().contains("uuid-1"));
         assert!(removed.to_string().contains("media-9"));
     }
@@ -736,7 +826,7 @@ mod tests {
         assert_eq!(
             to_markdown(&document),
             "## Goal\n\n\
-             Fix **login** for **Sam Lee**  \n[docs](https://x.io)\n\n\
+             Fix **login** for `@Sam Lee`  \n[docs](https://x.io)\n\n\
              - one\n- two\n  - nested\n\n\
              3. third\n\n\
              ```rust\nfn main() {}\n```\n\n\
@@ -808,6 +898,66 @@ mod tests {
             doc(json!([{ "type": "paragraph", "content": [text("[x](javascript:alert)")] }]))
         );
         assert_eq!(from_markdown("  \n "), doc(json!([])));
+    }
+
+    /// Only a word or words set apart are italic: names with underscores, sums and file patterns stay as typed
+    /// (2026-12-23: `claim_administrator_clients` was sent to Jira with its middle word italic and no underscores).
+    #[test]
+    fn marks_inside_names_and_beside_spaces_stay_as_typed() {
+        for typed in [
+            "It never looks at gen.claim_administrator_client_statuses today.",
+            "a_b and c_d",
+            "__init__ and _private",
+            "2 * 3 * 4 = 24",
+            "every *.rs and *.js file",
+            "caf\u{e9}_au_lait",
+        ] {
+            assert_eq!(inline_nodes(typed), vec![text(typed)], "{typed}");
+        }
+        let em =
+            |words: &str| json!({ "type": "text", "text": words, "marks": [{ "type": "em" }] });
+        assert_eq!(
+            inline_nodes("(_snake_case here_), *so*."),
+            vec![
+                text("("),
+                em("snake_case here"),
+                text("), "),
+                em("so"),
+                text(".")
+            ]
+        );
+    }
+
+    /// A mention and a status label come back as they were when the text around them is edited (2026-12-23: saving a
+    /// description left each as plain text). Code of the same words in the original stays code.
+    #[test]
+    fn mentions_and_status_labels_are_kept_when_the_markdown_is_saved() {
+        let mention = json!({ "type": "mention", "attrs": { "id": "sam-1", "text": "@Sam Lee" } });
+        let status = json!({ "type": "status", "attrs": { "text": "BLOCKED", "color": "red" } });
+        let original = doc(json!([
+            { "type": "bulletList", "content": [{ "type": "listItem", "content": [
+                { "type": "paragraph", "content": [text("Ask "), mention.clone(), text(", now "), status.clone()] }
+            ] }] }
+        ]));
+        let markdown = to_markdown(&original);
+        assert_eq!(markdown, "- Ask `@Sam Lee`, now `BLOCKED`");
+        assert_eq!(
+            from_markdown_keeping_original(&markdown, &original),
+            original
+        );
+        let edited = from_markdown_keeping_original("`@Sam Lee` and `other`", &original);
+        assert_eq!(edited["content"][0]["content"][0], mention);
+        assert_eq!(
+            edited["content"][0]["content"][2]["marks"][0]["type"],
+            "code"
+        );
+        let code = json!({ "type": "text", "text": "BLOCKED", "marks": [{ "type": "code" }] });
+        let both =
+            doc(json!([{ "type": "paragraph", "content": [code.clone(), text(" "), status] }]));
+        assert_eq!(
+            from_markdown_keeping_original("`BLOCKED`", &both)["content"][0]["content"][0],
+            code
+        );
     }
 
     #[test]
@@ -923,14 +1073,17 @@ mod tests {
         let original = doc(json!([image.clone(), image.clone()]));
         let (markdown, _) = to_markdown_with_media(&original);
         assert_eq!(markdown, "![logo.png](media-0)\n\n![logo.png](media-1)");
-        assert_eq!(from_markdown_keeping_media(&markdown, &original), original);
+        assert_eq!(
+            from_markdown_keeping_original(&markdown, &original),
+            original
+        );
         // A block of several images comes back once, where its first image is named.
         let group = json!({ "type": "mediaGroup", "content": [
             { "type": "media", "attrs": { "id": "a" } }, { "type": "media", "attrs": { "id": "b" } }
         ] });
         let original = doc(json!([group.clone()]));
         let saved =
-            from_markdown_keeping_media("![image](media-0)\n\n![image](media-1)", &original);
+            from_markdown_keeping_original("![image](media-0)\n\n![image](media-1)", &original);
         assert_eq!(saved["content"][0], group);
         assert_eq!(saved["content"][1]["type"], "paragraph");
     }
